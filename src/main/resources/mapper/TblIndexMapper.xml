@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccb.slogan.mapper.TblIndexMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ccb.slogan.entity.TblIndex">
+        <id column="id" property="id" />
+        <result column="table_design_id" property="tableDesignId" />
+        <result column="index_name" property="indexName" />
+        <result column="index_type" property="indexType" />
+        <result column="field_list" property="fieldList" />
+    </resultMap>
+
+</mapper>

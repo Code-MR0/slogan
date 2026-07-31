@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccb.slogan.mapper.StdCodeValueMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ccb.slogan.entity.StdCodeValue">
+        <id column="id" property="id" />
+        <result column="domain_code" property="domainCode" />
+        <result column="domain_cn_name" property="domainCnName" />
+        <result column="code_value" property="codeValue" />
+        <result column="code_cn_name" property="codeCnName" />
+        <result column="code_en_short" property="codeEnShort" />
+        <result column="code_en_translation" property="codeEnTranslation" />
+    </resultMap>
+
+</mapper>

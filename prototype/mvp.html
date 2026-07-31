@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据库与接口设计平台 — MVP 原型</title>
+<!-- Element UI CSS -->
+<link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; }
+  #app { height: 100vh; display: flex; flex-direction: column; }
+
+  /* Layout */
+  .app-layout { display: flex; flex: 1; overflow: hidden; }
+  .app-sidebar { width: 220px; background: #304156; color: #bfcbd9; overflow-y: auto; flex-shrink: 0; }
+  .app-sidebar .logo { height: 56px; line-height: 56px; text-align: center; font-size: 18px; font-weight: bold; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .app-sidebar .el-menu { border-right: none; }
+  .app-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .app-header { height: 48px; background: #fff; border-bottom: 1px solid #e6e6e6; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0; }
+  .app-content { flex: 1; overflow-y: auto; padding: 20px; background: #f0f2f5; }
+
+  /* Login */
+  .login-container { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #304156 0%, #409EFF 100%); }
+  .login-card { width: 400px; background: #fff; border-radius: 8px; padding: 40px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .login-card h2 { text-align: center; margin-bottom: 30px; color: #303133; font-size: 22px; }
+  .login-card .el-form-item:last-child { margin-bottom: 0; }
+
+  /* Dashboard cards */
+  .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border-radius: 6px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .stat-card .label { font-size: 14px; color: #909399; }
+  .stat-card .value { font-size: 28px; font-weight: bold; color: #303133; margin: 8px 0; }
+  .stat-card .sub { font-size: 12px; color: #67C23A; }
+
+  /* Page card */
+  .page-card { background: #fff; border-radius: 6px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  /* Tree */
+  .tree-panel { background: #fff; border-radius: 6px; padding: 15px; min-height: 400px; }
+
+  /* DDL */
+  .ddl-box { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 6px; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; max-height: 400px; overflow: auto; }
+
+  /* Message tree preview */
+  .msg-tree { font-family: 'Consolas', monospace; font-size: 14px; line-height: 2; }
+  .msg-tree .l0 { padding-left: 0; }
+  .msg-tree .l1 { padding-left: 24px; }
+  .msg-tree .l2 { padding-left: 48px; }
+  .msg-tree .l3 { padding-left: 72px; }
+  .msg-tree .scalar { color: #409EFF; }
+  .msg-tree .array { color: #E6A23C; }
+  .msg-tree .object { color: #9C27B0; }
+
+  /* Field type tags */
+  .tag-scalar { background: #ecf5ff; color: #409EFF; border: 1px solid #d9ecff; }
+  .tag-array { background: #fdf6ec; color: #E6A23C; border: 1px solid #faecd8; }
+  .tag-object { background: #f4e8fa; color: #9C27B0; border: 1px solid #e8d5f5; }
+  .tag-scalar, .tag-array, .tag-object { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+
+  /* Switch bar */
+  .prototype-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); background: #1e1e1e; color: #fff; padding: 8px 20px; border-radius: 20px 20px 0 0; font-size: 13px; display: flex; align-items: center; gap: 12px; z-index: 9999; box-shadow: 0 -2px 12px rgba(0,0,0,0.15); }
+  .prototype-bar button { background: #409EFF; border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .prototype-bar button:hover { background: #66b1ff; }
+  .prototype-bar .sep { color: #666; }
+
+  /* Stepper for review */
+  .review-step { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px; }
+  .review-step .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .review-step .dot.active { background: #409EFF; }
+  .review-step .dot.done { background: #67C23A; }
+  .review-step .line { width: 40px; height: 2px; background: #dcdfe6; }
+  .review-step .line.done { background: #67C23A; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- ==================== LOGIN ==================== -->
+  <div v-if="!loggedIn" class="login-container">
+    <div class="login-card">
+      <h2>数据库与接口设计平台</h2>
+      <el-form ref="loginForm" :model="login" :rules="loginRules" label-position="top">
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="login.username" placeholder="请输入用户名" prefix-icon="el-icon-user"></el-input>
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="login.password" type="password" placeholder="请输入密码" prefix-icon="el-icon-lock" @keyup.enter.native="doLogin"></el-input>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="doLogin" style="width:100%" :loading="loginLoading">登 录</el-button>
+        </el-form-item>
+      </el-form>
+      <p style="text-align:center;color:#909399;font-size:12px;margin-top:16px">
+            模拟账号：admin / zhangsan / lisi / reviewer / superuser<br>密码任意 · 多角色用户可切换
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <template v-else>
+    <div class="app-layout">
+      <!-- Sidebar -->
+      <div class="app-sidebar">
+        <div class="logo">📋 设计平台</div>
+        <el-menu :default-active="currentPage" @select="navigate" background-color="#304156" text-color="#bfcbd9" active-text-color="#409EFF">
+          <el-menu-item index="home"><i class="el-icon-s-home"></i><span>工作台</span></el-menu-item>
+          <el-menu-item index="dataItem"><i class="el-icon-s-data"></i><span>标准数据项</span></el-menu-item>
+          <el-menu-item index="tableList" v-if="canDesign"><i class="el-icon-s-grid"></i><span>表设计</span></el-menu-item>
+          <el-menu-item index="reviewList" v-if="canReview"><i class="el-icon-s-check"></i><span>审核中心</span></el-menu-item>
+          <el-menu-item index="apiList" disabled><i class="el-icon-connection"></i><span>接口设计 (规划中)</span></el-menu-item>
+          <el-menu-item index="userManage" v-if="canAdmin"><i class="el-icon-s-custom"></i><span>用户管理</span></el-menu-item>
+        </el-menu>
+      </div>
+
+      <!-- Main -->
+      <div class="app-main">
+        <div class="app-header">
+          <div>
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: 'home' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item v-if="currentPage !== 'home'">{{ pageTitle }}</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <el-tag size="small" type="info">{{ currentUser.system }}</el-tag>
+            <el-dropdown v-if="currentUser.availableRoles.length > 1" @command="switchRole" trigger="click">
+              <span style="cursor:pointer;color:#409EFF">{{ currentUser.name }} ({{ roleLabel }}) <i class="el-icon-arrow-down el-icon--right"></i></span>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item v-for="r in currentUser.availableRoles" :key="r" :command="r" :disabled="r === currentUser.role">
+                  {{ roleMap[r] }} <el-tag v-if="r === currentUser.role" size="mini" type="success" style="margin-left:4px">当前</el-tag>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+            <span v-else>{{ currentUser.name }} ({{ roleLabel }})</span>
+            <el-button type="text" @click="logout">退出</el-button>
+          </div>
+        </div>
+
+        <div class="app-content">
+          <!-- HOME -->
+          <div v-if="currentPage === 'home'">
+            <div class="stat-cards">
+              <div class="stat-card"><div class="label">标准数据项</div><div class="value">{{ stats.dataItemCount }}</div><div class="sub">有效 {{ stats.activeItemCount }} 条</div></div>
+              <div class="stat-card"><div class="label">表设计</div><div class="value">{{ stats.tableCount }}</div><div class="sub">已发布 {{ stats.publishedTableCount }} 张</div></div>
+              <div class="stat-card"><div class="label">待审核</div><div class="value" style="color:#E6A23C">{{ stats.pendingCount }}</div><div class="sub">其中表 {{ stats.pendingTableCount }} 张</div></div>
+              <div class="stat-card"><div class="label">接口设计</div><div class="value" style="color:#C0C4CC">0</div><div class="sub">后续版本规划</div></div>
+            </div>
+            <div class="page-card">
+              <h4 style="margin-bottom:12px">📋 待办事项</h4>
+              <el-table :data="todos" stripe size="small">
+                <el-table-column prop="type" label="类型" width="100">
+                  <template slot-scope="scope"><el-tag :type="scope.row.typeColor" size="small">{{ scope.row.type }}</el-tag></template>
+                </el-table-column>
+                <el-table-column prop="title" label="内容"></el-table-column>
+                <el-table-column prop="time" label="时间" width="180"></el-table-column>
+              </el-table>
+            </div>
+          </div>
+
+          <!-- DATA ITEMS -->
+          <div v-if="currentPage === 'dataItem'">
+            <!-- Tab switcher -->
+            <el-tabs v-model="dataTab" style="margin-bottom:12px">
+              <el-tab-pane label="数据项" name="items"></el-tab-pane>
+              <el-tab-pane label="码值" name="codes"></el-tab-pane>
+            </el-tabs>
+
+            <!-- TAB: Data Items -->
+            <el-row :gutter="20" v-show="dataTab === 'items'">
+              <el-col :span="6">
+                <div class="tree-panel">
+                  <h4 style="margin-bottom:12px">📂 数据项分类</h4>
+                  <el-input v-model="dataItemSearch" placeholder="搜索数据项..." size="small" prefix-icon="el-icon-search" style="margin-bottom:12px"></el-input>
+                  <el-tree :data="categoryTree" :props="{ children: 'children', label: 'label' }"
+                    node-key="id" default-expand-all highlight-current @node-click="onCategoryClick"
+                    style="font-size:13px"></el-tree>
+                </div>
+              </el-col>
+              <el-col :span="18">
+                <div class="page-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                    <div>
+                      <span style="font-size:16px;font-weight:bold">{{ selectedCategory || '全部数据项' }}</span>
+                      <el-input v-model="dataItemCodeSearch" placeholder="编号精确查找" size="small" style="width:160px;margin-left:12px"></el-input>
+                    </div>
+                    <div>
+                      <el-button type="primary" size="small" icon="el-icon-upload2" @click="showImportDialog" v-if="canAdmin">导入数据项</el-button>
+                      <el-button size="small" icon="el-icon-download" @click="seedDemoData">快速填充演示数据</el-button>
+                    </div>
+                  </div>
+                  <el-table :data="filteredDataItems" stripe size="small" max-height="450" highlight-current-row @row-click="showDataItemDetail">
+                    <el-table-column prop="code" label="编号" width="100"></el-table-column>
+                    <el-table-column prop="name" label="中文名称" width="180"></el-table-column>
+                    <el-table-column prop="enName" label="英文简称" width="140"></el-table-column>
+                    <el-table-column prop="majorClass" label="信息大类" width="100"></el-table-column>
+                    <el-table-column prop="minorClass" label="信息小类" width="100"></el-table-column>
+                    <el-table-column prop="mysqlFormat" label="MySQL格式" width="120"></el-table-column>
+                    <el-table-column prop="oracleFormat" label="Oracle格式" width="120"></el-table-column>
+                    <el-table-column prop="status" label="状态" width="70">
+                      <template slot-scope="scope"><el-tag :type="scope.row.status==='Y'?'success':'info'" size="mini">{{ scope.row.status === 'Y' ? '有效' : '停用' }}</el-tag></template>
+                    </el-table-column>
+                  </el-table>
+                  <el-pagination style="margin-top:12px" layout="prev, pager, next" :total="filteredDataItems.length" :page-size="15" small></el-pagination>
+                </div>
+              </el-col>
+            </el-row>
+
+            <!-- TAB: Code Values -->
+            <div class="page-card" v-show="dataTab === 'codes'">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <div>
+                  <span style="font-size:16px;font-weight:bold">码值列表 ({{ filteredCodeValues.length }} 条)</span>
+                  <el-input v-model="codeSearch" placeholder="搜索域名称/代码..." size="small" style="width:200px;margin-left:12px" prefix-icon="el-icon-search"></el-input>
+                </div>
+                <el-button type="primary" size="small" icon="el-icon-upload2" @click="codeImportVisible=true" v-if="canAdmin">导入码值</el-button>
+              </div>
+              <el-table :data="filteredCodeValues" stripe size="small" max-height="500">
+                <el-table-column prop="domainCode" label="域编号" width="100"></el-table-column>
+                <el-table-column prop="domainName" label="域中文名称" width="160"></el-table-column>
+                <el-table-column prop="value" label="代码取值" width="120"></el-table-column>
+                <el-table-column prop="name" label="代码中文名称" min-width="200"></el-table-column>
+              </el-table>
+
+              <!-- Code Import Dialog -->
+              <el-dialog title="导入码值" :visible.sync="codeImportVisible" width="500px" append-to-body>
+                <p style="margin-bottom:12px;color:#909399">📌 导入策略：全量覆盖。域编号+代码取值组合唯一。</p>
+                <el-upload drag action="#" :auto-upload="false" :on-change="simulateCodeImport" accept=".xlsx">
+                  <i class="el-icon-upload"></i>
+                  <div class="el-upload__text">将码值 Excel 拖到此处，或<em>点击上传</em></div>
+                  <div class="el-upload__tip" slot="tip">模板字段：域编号/域中文名称/代码取值/代码中文名称...</div>
+                </el-upload>
+                <div v-if="codeImportResult" style="margin-top:16px;background:#f0f9eb;padding:12px;border-radius:4px">
+                  <p style="color:#67C23A;font-weight:bold">✅ 导入完成！</p>
+                  <p>新增: {{ codeImportResult.added }} 条 | 更新: {{ codeImportResult.updated }} 条</p>
+                </div>
+              </el-dialog>
+            </div>
+
+            <!-- Data Item Detail Dialog -->
+            <el-dialog :title="'数据项详情: ' + selectedItem.name" :visible.sync="itemDetailVisible" width="700px" append-to-body>
+              <el-descriptions :column="2" border size="small" v-if="selectedItem.code">
+                <el-descriptions-item label="数据项编号">{{ selectedItem.code }}</el-descriptions-item>
+                <el-descriptions-item label="中文名称">{{ selectedItem.name }}</el-descriptions-item>
+                <el-descriptions-item label="英文简称">{{ selectedItem.enName }}</el-descriptions-item>
+                <el-descriptions-item label="英文名称">{{ selectedItem.enFullName }}</el-descriptions-item>
+                <el-descriptions-item label="信息大类">{{ selectedItem.majorClass }}</el-descriptions-item>
+                <el-descriptions-item label="信息小类">{{ selectedItem.minorClass }}</el-descriptions-item>
+                <el-descriptions-item label="数据类别">{{ selectedItem.dataCategory }}</el-descriptions-item>
+                <el-descriptions-item label="数据格式">{{ selectedItem.dataFormat }}</el-descriptions-item>
+                <el-descriptions-item label="MySQL格式">{{ selectedItem.mysqlFormat }}</el-descriptions-item>
+                <el-descriptions-item label="Oracle格式">{{ selectedItem.oracleFormat }}</el-descriptions-item>
+                <el-descriptions-item label="报文数据类型(XML)">{{ selectedItem.xmlType }}</el-descriptions-item>
+                <el-descriptions-item label="报文数据长度(XML)">{{ selectedItem.xmlLength }}</el-descriptions-item>
+                <el-descriptions-item label="域编号">{{ selectedItem.domainCode || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="有效域值">{{ selectedItem.domainValue || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="业务定义" :span="2">{{ selectedItem.bizDef || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="状态">{{ selectedItem.status === 'Y' ? '✅ 有效' : '❌ 停用' }}</el-descriptions-item>
+                <el-descriptions-item label="更新时间">{{ selectedItem.updateTime }}</el-descriptions-item>
+              </el-descriptions>
+              <div v-if="selectedItem.domainCode" style="margin-top:12px">
+                <h5 style="margin-bottom:8px">关联码值 (域编号: {{ selectedItem.domainCode }})</h5>
+                <el-table :data="getCodeValues(selectedItem.domainCode)" size="mini" max-height="200">
+                  <el-table-column prop="value" label="代码取值" width="120"></el-table-column>
+                  <el-table-column prop="name" label="代码中文名称"></el-table-column>
+                </el-table>
+              </div>
+            </el-dialog>
+
+            <!-- Data Item Import Dialog -->
+            <el-dialog title="导入标准数据项" :visible.sync="importVisible" width="500px" append-to-body>
+              <p style="margin-bottom:12px;color:#909399">📌 导入策略：全量覆盖。新增/更新模板中的数据，平台中多余的数据项标记为"已停用"。</p>
+              <el-upload drag action="#" :auto-upload="false" :on-change="simulateImport" accept=".xlsx">
+                <i class="el-icon-upload"></i>
+                <div class="el-upload__text">将 Excel 文件拖到此处，或<em>点击上传</em></div>
+                <div class="el-upload__tip" slot="tip">支持 .xlsx 格式</div>
+              </el-upload>
+              <div v-if="importResult" style="margin-top:16px;background:#f0f9eb;padding:12px;border-radius:4px">
+                <p style="color:#67C23A;font-weight:bold">✅ 导入完成！</p>
+                <p>新增: {{ importResult.added }} 条 | 更新: {{ importResult.updated }} 条 | 标记停用: {{ importResult.disabled }} 条</p>
+                <p v-if="importResult.errors.length" style="color:#F56C6C">失败: {{ importResult.errors.length }} 条 (详见错误日志)</p>
+              </div>
+            </el-dialog>
+          </div>
+
+          <!-- TABLE LIST -->
+          <div v-if="currentPage === 'tableList'">
+            <div class="page-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <div>
+                  <el-input v-model="tableSearch" placeholder="搜索表名..." size="small" style="width:200px" prefix-icon="el-icon-search"></el-input>
+                  <el-select v-model="tableStatusFilter" placeholder="状态" size="small" style="width:120px;margin-left:8px" clearable>
+                    <el-option label="草稿" value="DRAFT"></el-option>
+                    <el-option label="待审核" value="PENDING"></el-option>
+                    <el-option label="已发布" value="PUBLISHED"></el-option>
+                    <el-option label="已驳回" value="REJECTED"></el-option>
+                  </el-select>
+                </div>
+                <div>
+                  <el-button type="primary" size="small" icon="el-icon-plus" @click="goCreateTable">新建表</el-button>
+                  <el-button size="small" icon="el-icon-download" @click="goQuickCreateTable">快速创建示例表</el-button>
+                </div>
+              </div>
+              <el-table :data="filteredTables" stripe size="small" highlight-current-row @row-click="goEditTable">
+                <el-table-column prop="code" label="库表编号" width="120"></el-table-column>
+                <el-table-column prop="nameCn" label="表中文名" width="180"></el-table-column>
+                <el-table-column prop="nameEn" label="表英文名" width="160"></el-table-column>
+                <el-table-column prop="schema" label="模式名" width="100"></el-table-column>
+                <el-table-column prop="dbType" label="数据库类型" width="100"></el-table-column>
+                <el-table-column prop="fields" label="字段数" width="80">
+                  <template slot-scope="scope">{{ scope.row.fields.length }}</template>
+                </el-table-column>
+                <el-table-column prop="status" label="状态" width="100">
+                  <template slot-scope="scope">
+                    <el-tag :type="statusTag(scope.row.status)" size="small">{{ statusLabel(scope.row.status) }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="240">
+                  <template slot-scope="scope">
+                    <el-button type="text" size="small" @click.stop="goEditTable(scope.row)">详情/编辑</el-button>
+                    <el-button v-if="scope.row.status==='DRAFT'||scope.row.status==='REJECTED'" type="text" size="small" @click.stop="confirmSubmitReview(scope.row)">提交审核</el-button>
+                    <el-button type="text" size="small" @click.stop="showDDL(scope.row)">DDL</el-button>
+                    <el-button type="text" size="small" @click.stop="exportTable(scope.row)">导出</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+
+            <!-- DDL Dialog (from list) -->
+            <el-dialog :title="'DDL 预览: ' + ddlTable.nameEn" :visible.sync="ddlDialogVisible" width="700px">
+              <div class="ddl-box">{{ ddlContent }}</div>
+            </el-dialog>
+          </div>
+
+          <!-- TABLE EDIT (full page) -->
+          <div v-if="currentPage === 'tableEdit'">
+            <div style="margin-bottom:16px">
+              <el-button icon="el-icon-arrow-left" size="small" @click="currentPage='tableList'">返回列表</el-button>
+              <span style="font-size:16px;font-weight:bold;margin-left:12px">{{ editingTable.code ? '编辑表: ' + editingTable.nameCn : '新建表设计' }}</span>
+            </div>
+
+            <!-- Basic Info -->
+            <el-card shadow="never" style="margin-bottom:16px">
+              <div slot="header"><span>📋 表基本信息</span></div>
+              <el-form :model="editingTable" label-width="110px" size="small">
+                <el-row :gutter="12">
+                  <el-col :span="6"><el-form-item label="库表编号"><el-input v-model="editingTable.code"></el-input></el-form-item></el-col>
+                  <el-col :span="6"><el-form-item label="模式名"><el-input v-model="editingTable.schema"></el-input></el-form-item></el-col>
+                  <el-col :span="6"><el-form-item label="数据库类型">
+                    <el-select v-model="editingTable.dbType"><el-option label="MySQL" value="MySQL"></el-option><el-option label="Oracle" value="Oracle"></el-option></el-select>
+                  </el-form-item></el-col>
+                  <el-col :span="6"><el-form-item label="所属系统"><el-input v-model="editingTable.system" disabled></el-input></el-form-item></el-col>
+                </el-row>
+                <el-row :gutter="12">
+                  <el-col :span="8"><el-form-item label="表英文名"><el-input v-model="editingTable.nameEn"></el-input></el-form-item></el-col>
+                  <el-col :span="8"><el-form-item label="表中文名"><el-input v-model="editingTable.nameCn"></el-input></el-form-item></el-col>
+                </el-row>
+                <el-form-item label="表注释"><el-input v-model="editingTable.comment" type="textarea" :rows="2"></el-input></el-form-item>
+              </el-form>
+            </el-card>
+
+            <!-- Fields: responsive split-panel -->
+            <el-card shadow="never" style="margin-bottom:16px">
+              <div slot="header"><span>📌 字段设计</span></div>
+              <div style="display:flex;gap:14px;min-height:420px;height:calc(100vh - 430px)">
+                <!-- LEFT: Field source (38%) -->
+                <div style="width:38%;min-width:320px;display:flex;flex-direction:column;border:1px solid #ebeef5;border-radius:4px">
+                  <div style="padding:10px 12px;background:#f5f7fa;border-bottom:1px solid #ebeef5;flex-shrink:0">
+                    <el-radio-group v-model="fieldSourceTab" size="small">
+                      <el-radio-button label="dataItem">标准数据项</el-radio-button>
+                      <el-radio-button label="existingTable">存量表</el-radio-button>
+                    </el-radio-group>
+                  </div>
+                  <div v-show="fieldSourceTab === 'dataItem'" style="padding:10px;display:flex;flex-direction:column;flex:1;overflow:hidden">
+                    <el-input v-model="fieldSearch" placeholder="搜索数据项..." size="small" prefix-icon="el-icon-search" style="margin-bottom:8px;flex-shrink:0"></el-input>
+                    <div style="flex:1;overflow-y:auto">
+                      <el-table :data="filteredAvailableItems" size="mini" @selection-change="onFieldSelect" ref="dataItemTableEdit" style="width:100%">
+                        <el-table-column type="selection" width="36"></el-table-column>
+                        <el-table-column prop="name" label="中文名称" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="enName" label="英文简称" show-overflow-tooltip></el-table-column>
+                        <el-table-column label="格式" width="100">
+                          <template slot-scope="scope">{{ editingTable.dbType==='Oracle' ? scope.row.oracleFormat : scope.row.mysqlFormat }}</template>
+                        </el-table-column>
+                      </el-table>
+                    </div>
+                    <el-button type="primary" size="mini" @click="addSelectedFieldsFromItems" style="margin-top:8px;flex-shrink:0" :disabled="!selectedFieldItems.length">添加选中 →</el-button>
+                  </div>
+                  <div v-show="fieldSourceTab === 'existingTable'" style="padding:10px;display:flex;flex-direction:column;flex:1;overflow:hidden">
+                    <el-select v-model="selectedSourceTable" placeholder="选择一张已发布的表..." size="small" style="width:100%;margin-bottom:8px;flex-shrink:0" @change="onSourceTableChange" value-key="code">
+                      <el-option v-for="t in publishedTables" :key="t.code" :label="t.nameCn + ' (' + t.code + ')'" :value="t"></el-option>
+                    </el-select>
+                    <div v-if="selectedSourceTable" style="flex:1;overflow-y:auto">
+                      <el-table :data="selectedSourceTable.fields" size="mini" @selection-change="sel => sourceTableFieldSelection = sel" ref="sourceFieldTableEdit" style="width:100%">
+                        <el-table-column type="selection" width="36"></el-table-column>
+                        <el-table-column prop="cnName" label="字段中文名" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="enName" label="字段英文名" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="dataFormat" label="格式" width="100"></el-table-column>
+                      </el-table>
+                    </div>
+                    <div v-if="!selectedSourceTable" style="flex:1;text-align:center;color:#C0C4CC;padding:40px 0">请先选择一张已发布的存量表</div>
+                    <el-button v-if="selectedSourceTable" type="primary" size="mini" @click="addSelectedFieldsFromTable" style="margin-top:8px;flex-shrink:0" :disabled="!sourceTableFieldSelection.length">添加选中 →</el-button>
+                  </div>
+                </div>
+
+                <!-- RIGHT: Current fields (flex remaining) -->
+                <div style="flex:1;min-width:520px;display:flex;flex-direction:column;border:1px solid #ebeef5;border-radius:4px">
+                  <div style="padding:8px 12px;background:#f5f7fa;border-bottom:1px solid #ebeef5;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+                    <span style="font-size:13px;color:#606266">当前字段 ({{ editingTable.fields.length }})</span>
+                    <el-popconfirm title="确认清空所有字段？" @confirm="editingTable.fields=[]"><el-button slot="reference" type="danger" size="mini" plain :disabled="!editingTable.fields.length">清空全部</el-button></el-popconfirm>
+                  </div>
+                  <!-- Header -->
+                  <div style="display:flex;align-items:center;padding:4px 8px;background:#fafafa;border-bottom:2px solid #dcdfe6;font-size:11px;color:#909399;font-weight:bold;flex-shrink:0">
+                    <span style="flex:0 0 28px;text-align:center">#</span>
+                    <span style="flex:1;min-width:60px">英文名</span>
+                    <span style="flex:1;min-width:50px">中文名</span>
+                    <span style="flex:0 0 72px">格式</span>
+                    <span style="flex:0 0 32px;text-align:center" title="主键">PK</span>
+                    <span style="flex:0 0 32px;text-align:center" title="可空">空</span>
+                    <span style="flex:0 0 62px">默认值</span>
+                    <span style="flex:0 0 68px">备注</span>
+                    <span style="flex:0 0 30px;text-align:center" title="码值">域</span>
+                    <span style="flex:0 0 68px;text-align:center">操作</span>
+                  </div>
+                  <!-- Body -->
+                  <div style="flex:1;overflow-y:auto">
+                    <div v-for="(f, i) in editingTable.fields" :key="i"
+                         style="display:flex;align-items:center;padding:3px 8px;border-bottom:1px solid #f0f0f0;font-size:12px"
+                         :style="{ background: i%2===0?'#fff':'#fafbfc' }">
+                      <span style="flex:0 0 28px;text-align:center;color:#909399">{{ i+1 }}</span>
+                      <code style="flex:1;min-width:60px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="f.enName">{{ f.enName }}</code>
+                      <span style="flex:1;min-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="f.cnName">{{ f.cnName }}</span>
+                      <span style="flex:0 0 72px;font-size:10px">{{ f.dataFormat }}</span>
+                      <span style="flex:0 0 32px;text-align:center"><el-checkbox v-model="f.isPrimaryKey" size="mini" style="margin:0"></el-checkbox></span>
+                      <span style="flex:0 0 32px;text-align:center"><el-checkbox v-model="f.isNullable" size="mini" style="margin:0"></el-checkbox></span>
+                      <span style="flex:0 0 62px"><el-input v-model="f.defaultValue" size="mini" placeholder="默认"></el-input></span>
+                      <span style="flex:0 0 68px"><el-input v-model="f.remark" size="mini" placeholder="备注"></el-input></span>
+                      <span style="flex:0 0 30px;text-align:center">
+                        <el-popover v-if="findDataItemByField(f)" trigger="click" placement="left" width="300" :title="'码值: ' + f.cnName">
+                          <el-table :data="getCodeValuesForField(f)" size="mini" max-height="200">
+                            <el-table-column prop="value" label="代码取值" width="100"></el-table-column>
+                            <el-table-column prop="name" label="代码中文名称"></el-table-column>
+                          </el-table>
+                          <div v-if="!getCodeValuesForField(f).length" style="color:#C0C4CC;text-align:center">该字段无关联码值</div>
+                          <el-button slot="reference" type="text" size="mini" icon="el-icon-view" style="padding:0" :disabled="!getCodeValuesForField(f).length"></el-button>
+                        </el-popover>
+                        <span v-else style="color:#C0C4CC;font-size:10px">-</span>
+                      </span>
+                      <span style="flex:0 0 68px;text-align:center;display:flex;justify-content:center;gap:2px">
+                        <el-button type="text" icon="el-icon-top" size="mini" @click="moveField(i, -1)" :disabled="i===0" style="padding:0 2px" title="上移"></el-button>
+                        <el-button type="text" icon="el-icon-bottom" size="mini" @click="moveField(i, 1)" :disabled="i===editingTable.fields.length-1" style="padding:0 2px" title="下移"></el-button>
+                        <el-popconfirm title="确认删除此字段？" @confirm="removeField(i)"><el-button slot="reference" type="text" icon="el-icon-delete" size="mini" style="color:#F56C6C;padding:0 2px"></el-button></el-popconfirm>
+                      </span>
+                    </div>
+                    <div v-if="!editingTable.fields.length" style="text-align:center;color:#C0C4CC;padding:80px 0">
+                      <i class="el-icon-d-arrow-left" style="font-size:24px"></i>
+                      <p style="margin-top:8px">从左侧选择字段添加</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </el-card>
+
+            <!-- DDL Preview -->
+            <el-card shadow="never" v-if="ddlPreview" style="margin-bottom:16px">
+              <div slot="header"><span>💻 DDL 预览 ({{ editingTable.dbType }})</span></div>
+              <div class="ddl-box">{{ ddlPreview }}</div>
+            </el-card>
+
+            <!-- Actions -->
+            <div style="text-align:right;background:#fff;padding:16px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <el-button @click="currentPage='tableList'">取消</el-button>
+              <el-button @click="previewDDL">预览 DDL</el-button>
+              <el-button type="primary" @click="saveTable">保存</el-button>
+            </div>
+          </div>
+
+          <!-- REVIEW LIST -->
+          <div v-if="currentPage === 'reviewList'">
+            <div class="page-card" v-if="canReview">
+              <h4 style="margin-bottom:12px">📝 待审核列表</h4>
+              <el-table :data="pendingReviews" stripe size="small">
+                <el-table-column prop="type" label="类型" width="80">
+                  <template slot-scope="scope"><el-tag size="small">{{ scope.row.type }}</el-tag></template>
+                </el-table-column>
+                <el-table-column prop="code" label="编号" width="120"></el-table-column>
+                <el-table-column prop="name" label="名称" width="200"></el-table-column>
+                <el-table-column prop="submitter" label="提交人" width="120"></el-table-column>
+                <el-table-column prop="submitTime" label="提交时间" width="170"></el-table-column>
+                <el-table-column label="操作" width="200">
+                  <template slot-scope="scope">
+                    <el-button type="success" size="mini" @click="showApproveConfirm(scope.row)">通过</el-button>
+                    <el-button type="danger" size="mini" @click="showRejectDialog(scope.row)">驳回</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div v-if="!pendingReviews.length" style="text-align:center;color:#C0C4CC;padding:40px">暂无待审核项</div>
+            </div>
+
+            <div class="page-card" v-else style="text-align:center;color:#C0C4CC;padding:60px">
+              <i class="el-icon-lock" style="font-size:48px"></i>
+              <p style="margin-top:12px">仅审核员角色可访问审核中心<br>请使用 reviewer 账号登录</p>
+            </div>
+
+            <!-- Approve Confirm Dialog -->
+            <el-dialog title="确认审核通过" :visible.sync="approveVisible" width="400px">
+              <p style="margin-bottom:12px">确认通过以下审核？通过后将自动生成新版本号。</p>
+              <el-form label-width="80px">
+                <el-form-item label="类型">{{ approveTarget.type }}</el-form-item>
+                <el-form-item label="编号">{{ approveTarget.code }}</el-form-item>
+                <el-form-item label="名称">{{ approveTarget.name }}</el-form-item>
+                <el-form-item label="审核意见">
+                  <el-input v-model="approveComment" type="textarea" :rows="2" placeholder="审核意见（选填）"></el-input>
+                </el-form-item>
+              </el-form>
+              <span slot="footer">
+                <el-button @click="approveVisible=false">取消</el-button>
+                <el-button type="primary" @click="doApprove">确认通过</el-button>
+              </span>
+            </el-dialog>
+
+            <!-- Reject Dialog -->
+            <el-dialog title="驳回审核" :visible.sync="rejectVisible" width="400px">
+              <el-form label-width="80px">
+                <el-form-item label="审核对象">{{ rejectTarget.name }}</el-form-item>
+                <el-form-item label="驳回理由" required>
+                  <el-input v-model="rejectReason" type="textarea" :rows="3" placeholder="请填写驳回理由（必填）"></el-input>
+                </el-form-item>
+              </el-form>
+              <span slot="footer">
+                <el-button @click="rejectVisible=false">取消</el-button>
+                <el-button type="danger" @click="doReject" :disabled="!rejectReason">确认驳回</el-button>
+              </span>
+            </el-dialog>
+          </div>
+
+          <!-- USER MANAGEMENT -->
+          <div v-if="currentPage === 'userManage'">
+            <div class="page-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <span style="font-size:16px;font-weight:bold">👥 用户管理</span>
+                <el-button type="primary" size="small" icon="el-icon-plus" @click="showAddUser">新增用户</el-button>
+              </div>
+              <el-table :data="users" stripe size="small">
+                <el-table-column prop="username" label="用户名" width="120"></el-table-column>
+                <el-table-column prop="name" label="姓名" width="100"></el-table-column>
+                <el-table-column prop="role" label="角色" width="150">
+                  <template slot-scope="scope">
+                    <el-tag :type="roleTag(scope.row.role)" size="small">{{ roleMap[scope.row.role] }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="system" label="所属系统" width="180"></el-table-column>
+                <el-table-column label="操作" width="140">
+                  <template slot-scope="scope">
+                    <el-button type="text" size="small" @click="showEditUser(scope.row)">编辑</el-button>
+                    <el-popconfirm title="确认删除此用户？" @confirm="deleteUser(scope.$index)"><el-button slot="reference" type="text" size="small" style="color:#F56C6C">删除</el-button></el-popconfirm>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+
+            <!-- Add/Edit User Dialog -->
+            <el-dialog :title="userDialogTitle" :visible.sync="userDialogVisible" width="450px">
+              <el-form :model="userForm" label-width="90px" size="small">
+                <el-form-item label="用户名"><el-input v-model="userForm.username" placeholder="登录用户名"></el-input></el-form-item>
+                <el-form-item label="姓名"><el-input v-model="userForm.name" placeholder="显示名称"></el-input></el-form-item>
+                <el-form-item label="角色">
+                  <el-checkbox-group v-model="userForm.roles">
+                    <el-checkbox label="admin">管理员/架构师</el-checkbox>
+                    <el-checkbox label="developer">开发工程师</el-checkbox>
+                    <el-checkbox label="reviewer">审核员</el-checkbox>
+                  </el-checkbox-group>
+                </el-form-item>
+                <el-form-item label="所属系统"><el-input v-model="userForm.system" placeholder="如: 客户信息管理(对私)"></el-input></el-form-item>
+              </el-form>
+              <span slot="footer">
+                <el-button @click="userDialogVisible=false">取消</el-button>
+                <el-button type="primary" @click="saveUser">保存</el-button>
+              </span>
+            </el-dialog>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Prototype floating bar -->
+  <div class="prototype-bar">
+    <span>🔬 MVP 原型</span>
+    <span class="sep">|</span>
+    <button @click="seedDemoData" title="一键填充演示数据">🎲</button>
+    <span class="sep">|</span>
+    <span style="font-size:11px;color:#aaa">当前: {{ roleLabel }} · {{ currentUser.system }}</span>
+  </div>
+</div>
+
+<!-- Vue + Element UI -->
+<script src="https://unpkg.com/vue@2.7.14/dist/vue.js"></script>
+<script src="https://unpkg.com/element-ui/lib/index.js"></script>
+<script>
+new Vue({
+  el: '#app',
+  data() {
+    return {
+      // Auth
+      loggedIn: false,
+      currentUser: { name: '', role: '', system: '', availableRoles: [] },
+      login: { username: '', password: '' },
+      loginLoading: false,
+      loginRules: { username: [{ required: true, message: '请输入用户名' }], password: [{ required: true, message: '请输入密码' }] },
+
+      // Navigation
+      currentPage: 'home',
+
+      // Data Items
+      dataItemSearch: '',
+      dataItemCodeSearch: '',
+      selectedCategory: '',
+      dataItems: [],
+      codeValues: [],
+      selectedItem: {},
+      itemDetailVisible: false,
+      importVisible: false,
+      importResult: null,
+      showQuickImport: false,
+      dataTab: 'items',              // 'items' or 'codes'
+      codeSearch: '',
+      codeImportVisible: false,
+      codeImportResult: null,
+
+      // Tables
+      tables: [],
+      tableSearch: '',
+      tableStatusFilter: '',
+      editingTable: { code: '', schema: '', nameEn: '', nameCn: '', system: '', dbType: 'MySQL', comment: '', fields: [], status: 'DRAFT' },
+      tableEditVisible: false,
+      selectedFieldItems: [],
+      fieldSelectVisible: false,
+      fieldSearch: '',
+      fieldSourceTab: 'dataItem',      // 'dataItem' or 'existingTable'
+      selectedSourceTable: null,       // selected existing table to pick fields from
+      sourceTableFieldSelection: [],   // fields selected from existing table
+      ddlPreview: '',
+      ddlDialogVisible: false,
+      ddlContent: '',
+      ddlTable: {},
+
+      // Review
+      pendingReviews: [],
+      rejectVisible: false,
+      rejectTarget: {},
+      rejectReason: '',
+      approveVisible: false,
+      approveTarget: {},
+      approveComment: '',
+
+      // Users
+      users: [],
+      userDialogVisible: false,
+      userDialogTitle: '新增用户',
+      userForm: { username: '', name: '', roles: [], system: '' },
+      editingUserIndex: -1,
+
+      // Stats
+      stats: { dataItemCount: 0, activeItemCount: 0, tableCount: 0, publishedTableCount: 0, pendingCount: 0, pendingTableCount: 0 },
+      todos: [],
+    };
+  },
+
+  computed: {
+    pageTitle() {
+      const map = { home: '工作台', dataItem: '标准数据项字典', tableList: '表设计', tableEdit: '表设计编辑', tableDDL: 'DDL预览', reviewList: '审核中心', apiList: '接口设计', userManage: '用户管理' };
+      return map[this.currentPage] || '';
+    },
+    roleLabel() {
+      const map = { admin: '管理员/架构师', developer: '开发工程师', reviewer: '审核员' };
+      return map[this.currentUser.role] || '';
+    },
+    roleMap() { return { admin: '管理员/架构师', developer: '开发工程师', reviewer: '审核员' }; },
+    canAdmin() { return this.currentUser.role === 'admin'; },
+    canDesign() { return this.currentUser.role === 'developer'; },
+    canReview() { return this.currentUser.role === 'reviewer'; },
+    categoryTree() {
+      const map = {};
+      this.dataItems.forEach(d => {
+        if (!map[d.majorClass]) map[d.majorClass] = {};
+        if (!map[d.majorClass][d.minorClass]) map[d.majorClass][d.minorClass] = 0;
+        map[d.majorClass][d.minorClass]++;
+      });
+      var id = 0;
+      return Object.keys(map).map(major => ({
+        id: ++id,
+        label: major + ' (' + Object.values(map[major]).reduce((a,b)=>a+b,0) + ')',
+        children: Object.keys(map[major]).map(minor => ({
+          id: ++id,
+          label: minor + ' (' + map[major][minor] + ')',
+        }))
+      }));
+    },
+    filteredDataItems() {
+      var list = this.dataItems;
+      if (this.dataItemSearch) {
+        var kw = this.dataItemSearch.toLowerCase();
+        list = list.filter(d => d.name.toLowerCase().includes(kw) || d.enName.toLowerCase().includes(kw));
+      }
+      if (this.dataItemCodeSearch) {
+        list = list.filter(d => d.code.includes(this.dataItemCodeSearch));
+      }
+      if (this.selectedCategory) {
+        var parts = this.selectedCategory.split(' > ');
+        if (parts.length === 1) list = list.filter(d => d.majorClass === parts[0]);
+        if (parts.length === 2) list = list.filter(d => d.majorClass === parts[0] && d.minorClass === parts[1]);
+      }
+      return list;
+    },
+    filteredTables() {
+      var list = this.tables;
+      if (this.currentUser.role === 'developer') list = list.filter(t => t.system === this.currentUser.system);
+      if (this.tableSearch) {
+        var kw = this.tableSearch.toLowerCase();
+        list = list.filter(t => t.nameCn.toLowerCase().includes(kw) || t.nameEn.toLowerCase().includes(kw) || t.code.includes(kw));
+      }
+      if (this.tableStatusFilter) list = list.filter(t => t.status === this.tableStatusFilter);
+      return list;
+    },
+    filteredAvailableItems() {
+      if (!this.fieldSearch) return this.dataItems.filter(d => d.status === 'Y');
+      var kw = this.fieldSearch.toLowerCase();
+      return this.dataItems.filter(d => d.status === 'Y' && (d.name.toLowerCase().includes(kw) || d.enName.toLowerCase().includes(kw) || d.code.includes(kw)));
+    },
+    publishedTables() {
+      return this.tables.filter(t => t.status === 'PUBLISHED');
+    },
+    filteredCodeValues() {
+      if (!this.codeSearch) return this.codeValues;
+      var kw = this.codeSearch.toLowerCase();
+      return this.codeValues.filter(c => c.domainName.toLowerCase().includes(kw) || c.value.includes(kw) || c.name.toLowerCase().includes(kw));
+    },
+  },
+
+  methods: {
+    // === AUTH ===
+    doLogin() {
+      this.$refs.loginForm.validate(valid => {
+        if (!valid) return;
+        this.loginLoading = true;
+        setTimeout(() => {
+          this.loginLoading = false;
+          var u = this.login.username.toLowerCase();
+          var roleMap = {
+            admin: { name: '管理员', roles: ['admin'], defaultRole: 'admin', system: '全局' },
+            zhangsan: { name: '张三', roles: ['developer'], defaultRole: 'developer', system: '客户信息管理(对私)' },
+            lisi: { name: '李四', roles: ['developer', 'reviewer'], defaultRole: 'developer', system: '交易系统' },
+            reviewer: { name: '王审核', roles: ['reviewer'], defaultRole: 'reviewer', system: '全局' },
+            superuser: { name: '超级用户', roles: ['admin', 'developer', 'reviewer'], defaultRole: 'admin', system: '全局' },
+          };
+          var info = roleMap[u] || { name: u, roles: ['developer'], defaultRole: 'developer', system: '客户信息管理(对私)' };
+          this.currentUser = {
+            name: info.name,
+            role: info.defaultRole,
+            system: info.system,
+            availableRoles: info.roles,
+          };
+          this.loggedIn = true;
+          this.currentPage = 'home';
+          if (!this.dataItems.length) this.seedDemoData();
+          this.refreshStats();
+        }, 600);
+      });
+    },
+    logout() { this.loggedIn = false; this.login = { username: '', password: '' }; },
+
+    // === NAVIGATION ===
+    navigate(index) { this.currentPage = index; },
+    switchRole(role) {
+      this.currentUser.role = role;
+      this.currentPage = 'home';
+      this.refreshStats();
+      this.$message.success('已切换为: ' + this.roleMap[role]);
+    },
+
+    // === DATA ITEMS ===
+    onCategoryClick(data) {
+      // find parent
+      var self = this;
+      function find(tree, id, parent) {
+        for (var n of tree) {
+          if (n.id === id) return parent ? parent.label : n.label;
+          if (n.children) { var r = find(n.children, id, n); if (r) return r; }
+        }
+        return null;
+      }
+      var major = find(this.categoryTree, data.id, null);
+      if (data.children) {
+        // clicked a major category
+        this.selectedCategory = data.label.replace(/ \(\d+\)$/, '');
+      } else {
+        // clicked a minor
+        this.selectedCategory = major.replace(/ \(\d+\)$/, '') + ' > ' + data.label.replace(/ \(\d+\)$/, '');
+      }
+    },
+    showDataItemDetail(row) { this.selectedItem = row; this.itemDetailVisible = true; },
+    getCodeValues(domainCode) { return this.codeValues.filter(c => c.domainCode === domainCode); },
+    showImportDialog() { this.importVisible = true; this.importResult = null; },
+    simulateImport() {
+      this.importResult = { added: 23, updated: 145, disabled: 3, errors: [] };
+      this.$message.success('导入完成！');
+    },
+    simulateCodeImport() {
+      this.codeImportResult = { added: 12, updated: 45 };
+      this.$message.success('码值导入完成！');
+    },
+
+    // === TABLES ===
+    goCreateTable() {
+      this.editingTable = { code: '', schema: '', nameEn: '', nameCn: '', system: this.currentUser.system, dbType: 'MySQL', comment: '', fields: [], status: 'DRAFT' };
+      this.ddlPreview = '';
+      this.fieldSourceTab = 'dataItem';
+      this.selectedSourceTable = null;
+      this.sourceTableFieldSelection = [];
+      this.currentPage = 'tableEdit';
+    },
+    goQuickCreateTable() {
+      this.editingTable = {
+        code: '10275972', schema: 'NCIM', nameEn: 'TB_PCI1010', nameCn: '客户基本信息', system: this.currentUser.system,
+        dbType: 'MySQL', comment: '客户基本信息表', status: 'DRAFT',
+        fields: [
+          { enName: 'cst_id', cnName: '客户编号', dataFormat: 'CHAR(18)', isPrimaryKey: true, isNullable: false, defaultValue: '', remark: '主键，唯一标识客户' },
+          { enName: 'idv_lgl_nm', cnName: '个人法定名称', dataFormat: 'VARCHAR(180)', isPrimaryKey: false, isNullable: true, defaultValue: '', remark: '' },
+          { enName: 'recd_expy_tms', cnName: '记录失效时间戳', dataFormat: 'TIMESTAMP', isPrimaryKey: true, isNullable: false, defaultValue: '', remark: '拉链表失效时间' },
+          { enName: 'multi_tenancy_id', cnName: '多租户ID', dataFormat: 'CHAR(10)', isPrimaryKey: true, isNullable: false, defaultValue: '', remark: '' },
+        ]
+      };
+      this.ddlPreview = '';
+      this.fieldSourceTab = 'dataItem';
+      this.selectedSourceTable = null;
+      this.sourceTableFieldSelection = [];
+      this.currentPage = 'tableEdit';
+    },
+    goEditTable(row) {
+      this.editingTable = JSON.parse(JSON.stringify(row));
+      this.ddlPreview = '';
+      this.fieldSourceTab = 'dataItem';
+      this.selectedSourceTable = null;
+      this.sourceTableFieldSelection = [];
+      this.currentPage = 'tableEdit';
+    },
+    removeField(idx) { this.editingTable.fields.splice(idx, 1); },
+    moveField(idx, dir) {
+      var arr = this.editingTable.fields;
+      var target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      var tmp = arr[idx]; arr.splice(idx, 1); arr.splice(target, 0, tmp);
+    },
+    findDataItemByField(f) {
+      return this.dataItems.find(d => d.enName === f.enName);
+    },
+    getCodeValuesForField(f) {
+      var item = this.findDataItemByField(f);
+      return item && item.domainCode ? this.codeValues.filter(c => c.domainCode === item.domainCode) : [];
+    },
+    onFieldSelect(selection) { this.selectedFieldItems = selection; },
+    addSelectedFieldsFromItems() {
+      var self = this;
+      var count = 0;
+      this.selectedFieldItems.forEach(item => {
+        var fmt = self.editingTable.dbType === 'MySQL' ? item.mysqlFormat : item.oracleFormat;
+        // avoid duplicates
+        if (!self.editingTable.fields.some(f => f.cnName === item.name)) {
+          self.editingTable.fields.push({ enName: item.enName, cnName: item.name, dataFormat: fmt, isPrimaryKey: false, isNullable: true, defaultValue: '', remark: '' });
+          count++;
+        }
+      });
+      this.selectedFieldItems = [];
+      if (count) this.$message.success('已添加 ' + count + ' 个字段');
+      else this.$message.info('所选字段已存在于字段列表中');
+    },
+    addSelectedFieldsFromTable() {
+      var self = this;
+      if (!this.selectedSourceTable) { this.$message.warning('请先选择一张存量表'); return; }
+      var count = 0;
+      this.sourceTableFieldSelection.forEach(f => {
+        if (!self.editingTable.fields.some(ef => ef.cnName === f.cnName)) {
+          self.editingTable.fields.push({ enName: f.enName, cnName: f.cnName, dataFormat: f.dataFormat, isPrimaryKey: f.isPrimaryKey || false, isNullable: f.isNullable !== false, defaultValue: f.defaultValue || '', remark: f.remark || '' });
+          count++;
+        }
+      });
+      this.sourceTableFieldSelection = [];
+      if (count) this.$message.success('已从表 ' + this.selectedSourceTable.nameCn + ' 添加 ' + count + ' 个字段');
+      else this.$message.info('所选字段已存在于字段列表中');
+    },
+    onSourceTableChange(table) {
+      this.selectedSourceTable = table;
+      this.sourceTableFieldSelection = [];
+    },
+    saveTable() {
+      if (!this.editingTable.code || !this.editingTable.nameCn) { this.$message.warning('请填写库表编号和表中文名'); return; }
+      var idx = this.tables.findIndex(t => t.code === this.editingTable.code);
+      if (idx >= 0) { this.tables.splice(idx, 1, JSON.parse(JSON.stringify(this.editingTable))); }
+      else { this.tables.push(JSON.parse(JSON.stringify(this.editingTable))); }
+      this.tableEditVisible = false;
+      this.currentPage = 'tableList';
+      this.refreshStats();
+      this.$message.success('保存成功');
+    },
+    confirmSubmitReview(row) {
+      this.$confirm('提交审核后将无法编辑，确认提交？', '提交审核', { confirmButtonText: '确认提交', cancelButtonText: '取消', type: 'warning' }).then(() => {
+        this.submitReview(row);
+      }).catch(() => {});
+    },
+    submitReview(row) {
+      row.status = 'PENDING';
+      this.pendingReviews.push({ type: '表设计', code: row.code, name: row.nameCn, submitter: this.currentUser.name, submitTime: new Date().toLocaleString(), ref: row });
+      this.refreshStats();
+      this.$message.success('已提交审核');
+    },
+    previewDDL() {
+      var t = this.editingTable;
+      var pkCols = t.fields.filter(f => f.isPrimaryKey).map(f => f.enName);
+      var pk = pkCols.length ? '\n  PRIMARY KEY (' + pkCols.map(c => '`' + c + '`').join(', ') + ')' : '';
+      var cols = t.fields.map(f => '  `' + f.enName + '` ' + f.dataFormat + (f.isNullable ? ' DEFAULT NULL' : ' NOT NULL') + " COMMENT '" + f.cnName + "'").join(',\n');
+      if (t.dbType === 'MySQL') {
+        this.ddlPreview = 'CREATE TABLE `' + t.nameEn + '` (\n' + cols + ',' + pk + '\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' + (t.comment ? " COMMENT='" + t.comment + "'" : '') + ';';
+      } else {
+        var oracleCols = t.fields.map(f => '  ' + f.enName.toUpperCase() + ' ' + f.dataFormat + (f.isNullable ? '' : ' NOT NULL')).join(',\n');
+        var comments = t.fields.map(f => "COMMENT ON COLUMN " + t.nameEn.toUpperCase() + "." + f.enName.toUpperCase() + " IS '" + f.cnName + "';").join('\n');
+        this.ddlPreview = 'CREATE TABLE ' + t.nameEn.toUpperCase() + ' (\n' + oracleCols + ',' + pk.replace(/`/g, '') + '\n);\n' + (t.comment ? "COMMENT ON TABLE " + t.nameEn.toUpperCase() + " IS '" + t.comment + "';\n" : '') + comments;
+      }
+    },
+    showDDL(row) { this.ddlTable = row; this.previewDDLForRow(row); this.ddlDialogVisible = true; },
+    previewDDLForRow(t) {
+      var pkCols = t.fields.filter(f => f.isPrimaryKey).map(f => f.enName);
+      var pk = pkCols.length ? '\n  PRIMARY KEY (' + pkCols.map(c => '`' + c + '`').join(', ') + ')' : '';
+      var cols = t.fields.map(f => '  `' + f.enName + '` ' + f.dataFormat + (f.isNullable ? ' DEFAULT NULL' : ' NOT NULL') + " COMMENT '" + f.cnName + "'").join(',\n');
+      if (t.dbType === 'MySQL') {
+        this.ddlContent = 'CREATE TABLE `' + t.nameEn + '` (\n' + cols + ',' + pk + '\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' + (t.comment ? " COMMENT='" + t.comment + "'" : '') + ';';
+      } else {
+        var oracleCols = t.fields.map(f => '  ' + f.enName.toUpperCase() + ' ' + f.dataFormat + (f.isNullable ? '' : ' NOT NULL')).join(',\n');
+        var comments = t.fields.map(f => "COMMENT ON COLUMN " + t.nameEn.toUpperCase() + "." + f.enName.toUpperCase() + " IS '" + f.cnName + "';").join('\n');
+        this.ddlContent = 'CREATE TABLE ' + t.nameEn.toUpperCase() + ' (\n' + oracleCols + ',' + pk.replace(/`/g, '') + '\n);\n' + (t.comment ? "COMMENT ON TABLE " + t.nameEn.toUpperCase() + " IS '" + t.comment + "';\n" : '') + comments;
+      }
+    },
+    exportTable(row) {
+      this.$message.success('导出成功！已生成 Excel 文件（库结构 + 表结构 两个 Sheet）');
+    },
+
+    // === REVIEW ===
+    showApproveConfirm(row) { this.approveTarget = row; this.approveComment = ''; this.approveVisible = true; },
+    doApprove() {
+      this.approveTarget.ref.status = 'PUBLISHED';
+      this.pendingReviews = this.pendingReviews.filter(r => r !== this.approveTarget);
+      this.approveVisible = false;
+      this.refreshStats();
+      this.$message.success('审核通过！已生成版本 V' + (Math.floor(Math.random()*3)+1) + '.0');
+    },
+    showRejectDialog(row) { this.rejectTarget = row; this.rejectReason = ''; this.rejectVisible = true; },
+    doReject() {
+      this.rejectTarget.ref.status = 'REJECTED';
+      this.pendingReviews = this.pendingReviews.filter(r => r !== this.rejectTarget);
+      this.rejectVisible = false;
+      this.refreshStats();
+      this.$message.info('已驳回，驳回理由: ' + this.rejectReason);
+    },
+
+    // === USERS ===
+    showAddUser() {
+      this.userDialogTitle = '新增用户';
+      this.userForm = { username: '', name: '', roles: ['developer'], system: '' };
+      this.editingUserIndex = -1;
+      this.userDialogVisible = true;
+    },
+    showEditUser(row) {
+      this.userDialogTitle = '编辑用户: ' + row.username;
+      this.userForm = { username: row.username, name: row.name, roles: row.roles || [row.role], system: row.system };
+      this.editingUserIndex = this.users.indexOf(row);
+      this.userDialogVisible = true;
+    },
+    saveUser() {
+      if (!this.userForm.username || !this.userForm.name) { this.$message.warning('用户名和姓名不能为空'); return; }
+      if (!this.userForm.roles.length) { this.$message.warning('请至少选择一个角色'); return; }
+      var entry = {
+        username: this.userForm.username,
+        name: this.userForm.name,
+        role: this.userForm.roles[0],  // primary role
+        roles: this.userForm.roles,
+        system: this.userForm.system || '全局',
+      };
+      if (this.editingUserIndex >= 0) {
+        this.users.splice(this.editingUserIndex, 1, entry);
+      } else {
+        this.users.push(entry);
+      }
+      this.userDialogVisible = false;
+      this.$message.success('保存成功');
+    },
+    deleteUser(idx) {
+      this.users.splice(idx, 1);
+      this.$message.success('已删除');
+    },
+
+    // === HELPERS ===
+    statusTag(s) { return { DRAFT: 'info', PENDING: 'warning', PUBLISHED: 'success', REJECTED: 'danger' }[s] || 'info'; },
+    statusLabel(s) { return { DRAFT: '草稿', PENDING: '待审核', PUBLISHED: '已发布', REJECTED: '已驳回' }[s] || s; },
+    roleTag(r) { return { admin: '', developer: 'warning', reviewer: 'info' }[r] || ''; },
+    refreshStats() {
+      this.stats.dataItemCount = this.dataItems.length;
+      this.stats.activeItemCount = this.dataItems.filter(d => d.status === 'Y').length;
+      this.stats.tableCount = this.tables.length;
+      this.stats.publishedTableCount = this.tables.filter(t => t.status === 'PUBLISHED').length;
+      this.stats.pendingCount = this.pendingReviews.length;
+      this.stats.pendingTableCount = this.pendingReviews.filter(r => r.type === '表设计').length;
+      this.todos = this.pendingReviews.map(r => ({ type: '待审核', typeColor: 'warning', title: r.type + ': ' + r.name, time: r.submitTime }));
+      if (this.tables.some(t => t.status === 'REJECTED')) {
+        this.todos.push({ type: '已驳回', typeColor: 'danger', title: '有表设计被驳回，请修改后重新提交', time: '' });
+      }
+    },
+
+    // === SEED DEMO DATA ===
+    seedDemoData() {
+      this.dataItems = [
+        { code:'102024',name:'客户编号',enName:'Cst_ID',enFullName:'Customer Identifier',majorClass:'源生数据',minorClass:'产品',dataCategory:'编码类',dataFormat:'18|n',mysqlFormat:'CHAR(18)',oracleFormat:'CHAR(18)',xmlType:'C',xmlLength:18,domainCode:'13451',domainValue:'[0,9999999999]',bizDef:'用于唯一标识客户',status:'Y',updateTime:'2026-05-01'},
+        { code:'125730',name:'个人法定名称',enName:'Idv_Lgl_Nm',enFullName:'Individual Legal Name',majorClass:'源生数据',minorClass:'当事人',dataCategory:'文本类',dataFormat:'180|an',mysqlFormat:'VARCHAR(180)',oracleFormat:'VARCHAR2(180)',xmlType:'C',xmlLength:180,domainCode:'',domainValue:'',bizDef:'个人的法定完整姓名',status:'Y',updateTime:'2026-05-01'},
+        { code:'303796',name:'交易机构编号',enName:'TXN_INSID',enFullName:'Transaction Institution ID',majorClass:'源生数据',minorClass:'机构',dataCategory:'编码类',dataFormat:'9|n',mysqlFormat:'CHAR(9)',oracleFormat:'CHAR(9)',xmlType:'C',xmlLength:9,domainCode:'',domainValue:'',bizDef:'交易机构的唯一编号',status:'Y',updateTime:'2026-04-15'},
+        { code:'303797',name:'交易日期',enName:'Txn_Dt',enFullName:'Transaction Date',majorClass:'源生数据',minorClass:'日期',dataCategory:'日期类',dataFormat:'8|d',mysqlFormat:'DATE',oracleFormat:'DATE',xmlType:'D',xmlLength:8,domainCode:'',domainValue:'',bizDef:'交易发生的日期',status:'Y',updateTime:'2026-04-15'},
+        { code:'303798',name:'交易金额',enName:'Txn_Amt',enFullName:'Transaction Amount',majorClass:'源生数据',minorClass:'金额',dataCategory:'数值类',dataFormat:'18,2',mysqlFormat:'DECIMAL(18,2)',oracleFormat:'NUMBER(18,2)',xmlType:'N',xmlLength:20,domainCode:'',domainValue:'',bizDef:'交易金额，单位元',status:'Y',updateTime:'2026-04-15'},
+        { code:'401001',name:'记录失效时间戳',enName:'Recd_Expy_Tms',enFullName:'Record Expiry Timestamp',majorClass:'源生数据',minorClass:'时间',dataCategory:'日期类',dataFormat:'26|t',mysqlFormat:'TIMESTAMP',oracleFormat:'TIMESTAMP',xmlType:'D',xmlLength:26,domainCode:'',domainValue:'',bizDef:'记录的失效时间戳',status:'Y',updateTime:'2026-03-20'},
+        { code:'401002',name:'多租户ID',enName:'Multi_Tenancy_Id',enFullName:'Multi Tenancy ID',majorClass:'源生数据',minorClass:'系统',dataCategory:'编码类',dataFormat:'10|n',mysqlFormat:'CHAR(10)',oracleFormat:'CHAR(10)',xmlType:'C',xmlLength:10,domainCode:'',domainValue:'',bizDef:'多租户标识',status:'Y',updateTime:'2026-03-20'},
+        { code:'501001',name:'手机号码',enName:'Mbl_No',enFullName:'Mobile Number',majorClass:'源生数据',minorClass:'联系方式',dataCategory:'编码类',dataFormat:'11|n',mysqlFormat:'CHAR(11)',oracleFormat:'CHAR(11)',xmlType:'C',xmlLength:11,domainCode:'',domainValue:'',bizDef:'移动电话号码',status:'Y',updateTime:'2026-02-10'},
+        { code:'501002',name:'电子邮箱',enName:'Email_Addr',enFullName:'Email Address',majorClass:'源生数据',minorClass:'联系方式',dataCategory:'文本类',dataFormat:'100|an',mysqlFormat:'VARCHAR(100)',oracleFormat:'VARCHAR2(100)',xmlType:'C',xmlLength:100,domainCode:'',domainValue:'',bizDef:'电子邮箱地址',status:'Y',updateTime:'2026-02-10'},
+        { code:'501003',name:'证件类型',enName:'Cert_Type',enFullName:'Certificate Type',majorClass:'源生数据',minorClass:'证件',dataCategory:'编码类',dataFormat:'2|n',mysqlFormat:'CHAR(2)',oracleFormat:'CHAR(2)',xmlType:'C',xmlLength:2,domainCode:'22235',domainValue:'01,02,03',bizDef:'证件类型编码',status:'Y',updateTime:'2026-01-22'},
+        { code:'501004',name:'证件号码',enName:'Cert_No',enFullName:'Certificate Number',majorClass:'源生数据',minorClass:'证件',dataCategory:'编码类',dataFormat:'30|an',mysqlFormat:'VARCHAR(30)',oracleFormat:'VARCHAR2(30)',xmlType:'C',xmlLength:30,domainCode:'',domainValue:'',bizDef:'证件号码',status:'Y',updateTime:'2026-01-22'},
+        { code:'501005',name:'地址类型',enName:'Addr_Type',enFullName:'Address Type',majorClass:'源生数据',minorClass:'地址',dataCategory:'编码类',dataFormat:'2|n',mysqlFormat:'CHAR(2)',oracleFormat:'CHAR(2)',xmlType:'C',xmlLength:2,domainCode:'',domainValue:'',bizDef:'地址类型（住宅/工作/其他）',status:'Y',updateTime:'2026-01-10'},
+        { code:'501006',name:'地址详情',enName:'Addr_Dtl',enFullName:'Address Detail',majorClass:'源生数据',minorClass:'地址',dataCategory:'文本类',dataFormat:'200|an',mysqlFormat:'VARCHAR(200)',oracleFormat:'VARCHAR2(200)',xmlType:'C',xmlLength:200,domainCode:'',domainValue:'',bizDef:'详细地址',status:'Y',updateTime:'2026-01-10'},
+        { code:'601001',name:'返回码',enName:'Ret_Cd',enFullName:'Return Code',majorClass:'衍生数据',minorClass:'处理结果',dataCategory:'编码类',dataFormat:'4|n',mysqlFormat:'CHAR(4)',oracleFormat:'CHAR(4)',xmlType:'C',xmlLength:4,domainCode:'',domainValue:'',bizDef:'处理返回码,0000成功',status:'Y',updateTime:'2025-12-01'},
+        { code:'601002',name:'返回信息',enName:'Ret_Msg',enFullName:'Return Message',majorClass:'衍生数据',minorClass:'处理结果',dataCategory:'文本类',dataFormat:'200|an',mysqlFormat:'VARCHAR(200)',oracleFormat:'VARCHAR2(200)',xmlType:'C',xmlLength:200,domainCode:'',domainValue:'',bizDef:'处理返回信息描述',status:'Y',updateTime:'2025-12-01'},
+        { code:'999999',name:'已停用数据项',enName:'Disabled_Item',enFullName:'Disabled Data Item',majorClass:'历史数据',minorClass:'废弃',dataCategory:'文本类',dataFormat:'10|an',mysqlFormat:'VARCHAR(10)',oracleFormat:'VARCHAR2(10)',xmlType:'C',xmlLength:10,domainCode:'',domainValue:'',bizDef:'已停用的历史数据项',status:'N',updateTime:'2024-06-01'},
+      ];
+      this.codeValues = [
+        { domainCode:'13451', domainName:'客户编号', value:'0000000000', name:'正常客户' },
+        { domainCode:'13451', domainName:'客户编号', value:'0000000001', name:'潜在客户' },
+        { domainCode:'13451', domainName:'客户编号', value:'0000000002', name:'VIP客户' },
+        { domainCode:'22235', domainName:'证件类型', value:'01', name:'身份证' },
+        { domainCode:'22235', domainName:'证件类型', value:'02', name:'护照' },
+        { domainCode:'22235', domainName:'证件类型', value:'03', name:'军官证' },
+      ];
+      this.users = [
+        { username:'admin', name:'管理员', role:'admin', roles:['admin'], system:'全局' },
+        { username:'zhangsan', name:'张三', role:'developer', roles:['developer'], system:'客户信息管理(对私)' },
+        { username:'lisi', name:'李四', role:'developer', roles:['developer','reviewer'], system:'交易系统' },
+        { username:'reviewer', name:'王审核', role:'reviewer', roles:['reviewer'], system:'全局' },
+      ];
+      this.tables = [
+        {
+          code:'10275972',schema:'NCIM',nameEn:'TB_PCI1010',nameCn:'客户基本信息',system:'客户信息管理(对私)',dbType:'MySQL',
+          comment:'客户基本信息表',status:'PUBLISHED',
+          fields:[
+            { enName:'cst_id',cnName:'客户编号',dataFormat:'CHAR(18)',isPrimaryKey:true,isNullable:false,defaultValue:'',remark:'主键' },
+            { enName:'idv_lgl_nm',cnName:'个人法定名称',dataFormat:'VARCHAR(180)',isPrimaryKey:false,isNullable:true,defaultValue:'',remark:'' },
+            { enName:'recd_expy_tms',cnName:'记录失效时间戳',dataFormat:'TIMESTAMP',isPrimaryKey:true,isNullable:false,defaultValue:'',remark:'拉链表' },
+            { enName:'multi_tenancy_id',cnName:'多租户ID',dataFormat:'CHAR(10)',isPrimaryKey:true,isNullable:false,defaultValue:'',remark:'' },
+          ]
+        },
+        {
+          code:'10275973',schema:'NCIM',nameEn:'TB_ACCT1010',nameCn:'账户基本信息',system:'客户信息管理(对私)',dbType:'MySQL',
+          comment:'账户基本信息表',status:'DRAFT',
+          fields:[
+            { enName:'cst_id',cnName:'客户编号',dataFormat:'CHAR(18)',isPrimaryKey:true,isNullable:false,defaultValue:'',remark:'' },
+            { enName:'txn_dt',cnName:'交易日期',dataFormat:'DATE',isPrimaryKey:false,isNullable:true,defaultValue:'',remark:'' },
+          ]
+        },
+      ];
+      this.refreshStats();
+    },
+  },
+
+  mounted() {
+    // Pre-load demo data so login can show stats
+  }
+});
+</script>
+</body>
+</html>

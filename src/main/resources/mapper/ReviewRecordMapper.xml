@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccb.slogan.mapper.ReviewRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ccb.slogan.entity.ReviewRecord">
+        <id column="id" property="id" />
+        <result column="target_type" property="targetType" />
+        <result column="target_id" property="targetId" />
+        <result column="reviewer_id" property="reviewerId" />
+        <result column="review_result" property="reviewResult" />
+        <result column="review_comment" property="reviewComment" />
+        <result column="reviewed_time" property="reviewedTime" />
+    </resultMap>
+
+</mapper>

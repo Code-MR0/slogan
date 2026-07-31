@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccb.slogan.mapper.TblDesignMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ccb.slogan.entity.TblDesign">
+        <id column="id" property="id" />
+        <result column="table_code" property="tableCode" />
+        <result column="schema_name" property="schemaName" />
+        <result column="table_en_name" property="tableEnName" />
+        <result column="table_cn_name" property="tableCnName" />
+        <result column="system_id" property="systemId" />
+        <result column="db_type" property="dbType" />
+        <result column="table_comment" property="tableComment" />
+        <result column="status" property="status" />
+        <result column="version" property="version" />
+        <result column="creator_id" property="creatorId" />
+        <result column="created_time" property="createdTime" />
+        <result column="updated_time" property="updatedTime" />
+    </resultMap>
+
+</mapper>

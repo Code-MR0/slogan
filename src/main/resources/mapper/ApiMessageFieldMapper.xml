@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccb.slogan.mapper.ApiMessageFieldMapper">
+
+    <select id="selectByDesignIdAndType" resultType="com.ccb.slogan.entity.ApiMessageField">
+        SELECT * FROM api_message_field
+        WHERE api_design_id = #{designId}
+          AND message_type = #{messageType}
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="selectMaxSortOrder" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(CAST(sort_order AS UNSIGNED)), 0)
+        FROM api_message_field
+        WHERE api_design_id = #{designId}
+          AND parent_id = #{parentId}
+    </select>
+
+</mapper>

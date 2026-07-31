@@ -25,8 +25,7 @@ public class MyBatisPlusConfig {
     private final JwtTokenProvider jwtTokenProvider;
 
     /** 需要租户隔离的表 */
-    private static final String[] TENANT_TABLES = {"tbl_design", "tbl_field", "tbl_index",
-            "tbl_design_version", "api_design", "api_message_field"};
+    private static final String[] TENANT_TABLES = {"tbl_design", "api_design"};
 
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
@@ -40,7 +39,8 @@ public class MyBatisPlusConfig {
             @Override
             public Expression getTenantId() {
                 String systemId = getCurrentSystemId();
-                return new StringValue(systemId != null ? systemId : "UNKNOWN");
+                if (systemId == null) return new StringValue("SYS_ADMIN");
+                return new StringValue(systemId);
             }
 
             @Override
@@ -59,7 +59,9 @@ public class MyBatisPlusConfig {
                         || "operation_log".equalsIgnoreCase(tableName)
                         || "tbl_field".equalsIgnoreCase(tableName)
                         || "tbl_index".equalsIgnoreCase(tableName)
-                        || "tbl_design_version".equalsIgnoreCase(tableName)) {
+                        || "tbl_design_version".equalsIgnoreCase(tableName)
+                        || "api_message_field".equalsIgnoreCase(tableName)
+                        || "api_design_version".equalsIgnoreCase(tableName)) {
                     return true;
                 }
                 return false;

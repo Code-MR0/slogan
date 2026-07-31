@@ -1,0 +1,549 @@
+package com.ccb.slogan.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ccb.slogan.common.BusinessException;
+import com.ccb.slogan.config.UserContextHolder;
+import com.ccb.slogan.dto.ApiDesignRequest;
+import com.ccb.slogan.dto.ApiDesignUpdateRequest;
+import com.ccb.slogan.dto.MessageFieldRequest;
+import com.ccb.slogan.entity.*;
+import com.ccb.slogan.mapper.*;
+import com.ccb.slogan.service.ApiDesignService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign> implements ApiDesignService {
+
+    private final ApiMessageFieldMapper fieldMapper;
+    private final ApiDesignVersionMapper versionMapper;
+    private final StdDataItemMapper stdDataItemMapper;
+
+    // ==================== CRUD ====================
+
+    @Override
+    @Transactional
+    public ApiDesign createDesign(ApiDesignRequest request) {
+        Long count = baseMapper.selectCount(
+                new LambdaQueryWrapper<ApiDesign>().eq(ApiDesign::getServiceCode, request.getServiceCode()));
+        if (count > 0) {
+            throw new BusinessException("服务码已存在: " + request.getServiceCode());
+        }
+
+        ApiDesign design = new ApiDesign();
+        design.setServiceCode(request.getServiceCode());
+        design.setServiceCnName(request.getServiceCnName());
+        design.setServiceEnName(request.getServiceEnName());
+        design.setServiceVersion(request.getServiceVersion());
+        design.setComponentCode(request.getComponentCode());
+        design.setSystemId(UserContextHolder.getSystemId());
+        design.setServiceCategory(request.getServiceCategory());
+        design.setProtocol(request.getProtocol());
+        design.setPriority(request.getPriority());
+        design.setFlowControl(request.getFlowControl());
+        design.setReversible(request.getReversible() != null ? request.getReversible() : "N");
+        design.setAvailable(request.getAvailable() != null ? request.getAvailable() : "Y");
+        design.setDescription(request.getDescription());
+        design.setStatus("DRAFT");
+        design.setCreatorId(UserContextHolder.getUserId());
+        design.setCreatedTime(LocalDateTime.now());
+        design.setUpdatedTime(LocalDateTime.now());
+
+        baseMapper.insert(design);
+        log.info("创建接口设计: {} (ID={})", design.getServiceCode(), design.getId());
+        return design;
+    }
+
+    @Override
+    @Transactional
+    public ApiDesign updateDesign(Long id, ApiDesignUpdateRequest request) {
+        ApiDesign design = baseMapper.selectById(id);
+        if (design == null) {
+            throw new BusinessException("接口设计不存在");
+        }
+        if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
+            throw new BusinessException("仅草稿或已驳回状态可编辑");
+        }
+
+        if (request.getServiceCnName() != null) design.setServiceCnName(request.getServiceCnName());
+        if (request.getServiceEnName() != null) design.setServiceEnName(request.getServiceEnName());
+        if (request.getServiceVersion() != null) design.setServiceVersion(request.getServiceVersion());
+        if (request.getComponentCode() != null) design.setComponentCode(request.getComponentCode());
+        if (request.getServiceCategory() != null) design.setServiceCategory(request.getServiceCategory());
+        if (request.getProtocol() != null) design.setProtocol(request.getProtocol());
+        if (request.getPriority() != null) design.setPriority(request.getPriority());
+        if (request.getFlowControl() != null) design.setFlowControl(request.getFlowControl());
+        if (request.getReversible() != null) design.setReversible(request.getReversible());
+        if (request.getAvailable() != null) design.setAvailable(request.getAvailable());
+        if (request.getDescription() != null) design.setDescription(request.getDescription());
+
+        if ("REJECTED".equals(design.getStatus())) {
+            design.setStatus("DRAFT");
+        }
+        design.setUpdatedTime(LocalDateTime.now());
+        baseMapper.updateById(design);
+        return design;
+    }
+
+    @Override
+    public ApiDesign getDesignWithFields(Long id) {
+        return baseMapper.selectById(id);
+    }
+
+    @Override
+    public List<ApiDesign> listDesigns(String keyword, String status) {
+        LambdaQueryWrapper<ApiDesign> wrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w
+                    .like(ApiDesign::getServiceCnName, keyword)
+                    .or()
+                    .like(ApiDesign::getServiceEnName, keyword)
+                    .or()
+                    .eq(ApiDesign::getServiceCode, keyword));
+        }
+        if (StringUtils.hasText(status)) {
+            wrapper.eq(ApiDesign::getStatus, status);
+        }
+        wrapper.orderByDesc(ApiDesign::getUpdatedTime);
+        return baseMapper.selectList(wrapper);
+    }
+
+    // ==================== 报文树管理 ====================
+
+    @Override
+    @Transactional
+    public List<ApiMessageField> addFields(Long designId, List<MessageFieldRequest> fields) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
+            throw new BusinessException("仅草稿或已驳回状态可编辑报文");
+        }
+
+        List<ApiMessageField> added = new ArrayList<>();
+
+        for (MessageFieldRequest req : fields) {
+            if ("SCALAR".equals(req.getFieldType()) && req.getItemCode() == null) {
+                throw new BusinessException("单值类型必须选择数据项");
+            }
+            if (!"SCALAR".equals(req.getFieldType()) && req.getItemCode() != null) {
+                throw new BusinessException("数组和对象类型不应关联数据项");
+            }
+
+            ApiMessageField field = new ApiMessageField();
+            field.setApiDesignId(designId);
+            field.setParentId(req.getParentId());
+
+            if (req.getFieldType() == null) {
+                throw new BusinessException("字段类型不能为空");
+            }
+            field.setFieldType(req.getFieldType());
+
+            if (req.getMessageType() == null) {
+                throw new BusinessException("报文类型不能为空");
+            }
+            field.setMessageType(req.getMessageType());
+
+            if ("SCALAR".equals(req.getFieldType())) {
+                // 从标准数据项获取属性
+                StdDataItem item = stdDataItemMapper.selectOne(
+                        new LambdaQueryWrapper<StdDataItem>().eq(StdDataItem::getItemCode, req.getItemCode()));
+                if (item == null) {
+                    throw new BusinessException("数据项不存在: " + req.getItemCode());
+                }
+                field.setItemCode(req.getItemCode());
+                field.setFieldEnName(item.getEnShortName());
+                field.setFieldCnName(item.getCnName());
+                field.setXmlDataType(item.getXmlDataType());
+                field.setXmlDataLength(item.getXmlDataLength());
+                field.setDescription(item.getBusinessDefinition());
+            } else {
+                // ARRAY/OBJECT 手动输入
+                field.setFieldEnName(req.getFieldEnName());
+                field.setFieldCnName(req.getFieldCnName());
+            }
+
+            field.setIsRequired(req.getIsRequired() != null ? req.getIsRequired() : "N");
+            field.setSourceTableId(req.getSourceTableId());
+
+            // 计算 sort_order 和 level
+            int parentLevel = 0;
+            int maxSort = 0;
+            if (req.getParentId() != null) {
+                ApiMessageField parent = fieldMapper.selectById(req.getParentId());
+                if (parent == null) throw new BusinessException("父字段不存在");
+                if (!"ARRAY".equals(parent.getFieldType()) && !"OBJECT".equals(parent.getFieldType())) {
+                    throw new BusinessException("仅数组和对象类型可添加子字段");
+                }
+                parentLevel = parent.getLevel() + 1;
+                maxSort = fieldMapper.selectMaxSortOrder(designId, req.getParentId());
+            } else {
+                maxSort = fieldMapper.selectMaxSortOrder(designId, null);
+            }
+            field.setLevel(parentLevel);
+            field.setSortOrder(String.valueOf(maxSort + 1));
+
+            fieldMapper.insert(field);
+            added.add(field);
+        }
+
+        design.setUpdatedTime(LocalDateTime.now());
+        baseMapper.updateById(design);
+        return added;
+    }
+
+    @Override
+    @Transactional
+    public ApiMessageField updateField(Long designId, Long fieldId, MessageFieldRequest request) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
+            throw new BusinessException("仅草稿或已驳回状态可编辑字段");
+        }
+
+        ApiMessageField field = fieldMapper.selectById(fieldId);
+        if (field == null || !field.getApiDesignId().equals(designId)) {
+            throw new BusinessException("字段不存在");
+        }
+
+        if (request.getIsRequired() != null) field.setIsRequired(request.getIsRequired());
+        if (request.getFieldEnName() != null && !"SCALAR".equals(field.getFieldType())) {
+            field.setFieldEnName(request.getFieldEnName());
+        }
+        if (request.getFieldCnName() != null && !"SCALAR".equals(field.getFieldType())) {
+            field.setFieldCnName(request.getFieldCnName());
+        }
+
+        fieldMapper.updateById(field);
+        return field;
+    }
+
+    @Override
+    @Transactional
+    public void deleteField(Long designId, Long fieldId) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
+            throw new BusinessException("仅草稿或已驳回状态可删除字段");
+        }
+
+        ApiMessageField field = fieldMapper.selectById(fieldId);
+        if (field == null || !field.getApiDesignId().equals(designId)) {
+            throw new BusinessException("字段不存在");
+        }
+
+        // 级联删除子字段
+        deleteFieldTree(fieldId);
+    }
+
+    private void deleteFieldTree(Long parentId) {
+        List<ApiMessageField> children = fieldMapper.selectList(
+                new LambdaQueryWrapper<ApiMessageField>().eq(ApiMessageField::getParentId, parentId));
+        for (ApiMessageField child : children) {
+            deleteFieldTree(child.getId());
+        }
+        fieldMapper.deleteById(parentId);
+    }
+
+    @Override
+    @Transactional
+    public void moveField(Long designId, Long fieldId, String direction) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+
+        ApiMessageField field = fieldMapper.selectById(fieldId);
+        if (field == null || !field.getApiDesignId().equals(designId)) {
+            throw new BusinessException("字段不存在");
+        }
+
+        List<ApiMessageField> siblings = fieldMapper.selectList(
+                new LambdaQueryWrapper<ApiMessageField>()
+                        .eq(ApiMessageField::getApiDesignId, designId)
+                        .eq(field.getParentId() != null, ApiMessageField::getParentId, field.getParentId())
+                        .isNull(field.getParentId() == null, ApiMessageField::getParentId)
+                        .orderByAsc(ApiMessageField::getSortOrder));
+
+        int idx = -1;
+        for (int i = 0; i < siblings.size(); i++) {
+            if (siblings.get(i).getId().equals(fieldId)) { idx = i; break; }
+        }
+        if (idx < 0) return;
+
+        if ("up".equals(direction) && idx > 0) {
+            swapSort(siblings.get(idx - 1), field);
+        } else if ("down".equals(direction) && idx < siblings.size() - 1) {
+            swapSort(field, siblings.get(idx + 1));
+        } else if ("promote".equals(direction) && field.getParentId() != null) {
+            promoteField(field, siblings);
+        } else if ("demote".equals(direction) && idx > 0) {
+            demoteField(field, siblings.get(idx - 1));
+        }
+    }
+
+    private void swapSort(ApiMessageField a, ApiMessageField b) {
+        String tmp = a.getSortOrder();
+        a.setSortOrder(b.getSortOrder());
+        b.setSortOrder(tmp);
+        fieldMapper.updateById(a);
+        fieldMapper.updateById(b);
+    }
+
+    private void promoteField(ApiMessageField field, List<ApiMessageField> siblings) {
+        ApiMessageField parent = fieldMapper.selectById(field.getParentId());
+        if (parent == null) return;
+
+        // 移到父节点同级，插入到父节点之后
+        field.setParentId(parent.getParentId());
+        field.setLevel(parent.getLevel());
+        field.setSortOrder(String.valueOf(Integer.parseInt(parent.getSortOrder()) + 1));
+        fieldMapper.updateById(field);
+
+        // 所有子字段降级
+        List<ApiMessageField> children = fieldMapper.selectList(
+                new LambdaQueryWrapper<ApiMessageField>().eq(ApiMessageField::getParentId, field.getId()));
+        for (ApiMessageField child : children) {
+            child.setLevel(child.getLevel() - 1);
+            fieldMapper.updateById(child);
+        }
+    }
+
+    private void demoteField(ApiMessageField field, ApiMessageField prevSibling) {
+        if (!"ARRAY".equals(prevSibling.getFieldType()) && !"OBJECT".equals(prevSibling.getFieldType())) {
+            throw new BusinessException("上一个兄弟字段必须是数组或对象类型才能降级");
+        }
+
+        // 移到 prevSibling 之下作为其子字段
+        field.setParentId(prevSibling.getId());
+        field.setLevel(prevSibling.getLevel() + 1);
+        int maxSort = fieldMapper.selectMaxSortOrder(field.getApiDesignId(), prevSibling.getId());
+        field.setSortOrder(String.valueOf(maxSort + 1));
+        fieldMapper.updateById(field);
+
+        // 所有子字段升级
+        List<ApiMessageField> children = fieldMapper.selectList(
+                new LambdaQueryWrapper<ApiMessageField>().eq(ApiMessageField::getParentId, field.getId()));
+        for (ApiMessageField child : children) {
+            child.setLevel(child.getLevel() + 1);
+            fieldMapper.updateById(child);
+        }
+    }
+
+    @Override
+    public List<ApiMessageField> getFields(Long designId, String messageType) {
+        return fieldMapper.selectByDesignIdAndType(designId, messageType);
+    }
+
+    @Override
+    public List<Map<String, Object>> buildFieldTree(List<ApiMessageField> flatFields) {
+        Map<Long, List<ApiMessageField>> childrenMap = new LinkedHashMap<>();
+        List<ApiMessageField> roots = new ArrayList<>();
+
+        for (ApiMessageField f : flatFields) {
+            if (f.getParentId() == null) {
+                roots.add(f);
+            } else {
+                childrenMap.computeIfAbsent(f.getParentId(), k -> new ArrayList<>()).add(f);
+            }
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ApiMessageField root : roots) {
+            result.add(buildTreeNode(root, childrenMap));
+        }
+        return result;
+    }
+
+    private Map<String, Object> buildTreeNode(ApiMessageField field, Map<Long, List<ApiMessageField>> childrenMap) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("id", field.getId());
+        node.put("fieldType", field.getFieldType());
+        node.put("fieldEnName", field.getFieldEnName());
+        node.put("fieldCnName", field.getFieldCnName());
+        node.put("itemCode", field.getItemCode());
+        node.put("xmlDataType", field.getXmlDataType());
+        node.put("xmlDataLength", field.getXmlDataLength());
+        node.put("isRequired", field.getIsRequired());
+        node.put("sortOrder", field.getSortOrder());
+        node.put("level", field.getLevel());
+        node.put("sourceTableId", field.getSourceTableId());
+        node.put("description", field.getDescription());
+
+        List<ApiMessageField> children = childrenMap.get(field.getId());
+        if (children != null && !children.isEmpty()) {
+            List<Map<String, Object>> childNodes = new ArrayList<>();
+            for (ApiMessageField child : children) {
+                childNodes.add(buildTreeNode(child, childrenMap));
+            }
+            node.put("children", childNodes);
+        } else {
+            node.put("children", Collections.emptyList());
+        }
+        return node;
+    }
+
+    // ==================== 审核流程 ====================
+
+    @Override
+    @Transactional
+    public ApiDesign submitForReview(Long designId) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
+            throw new BusinessException("仅草稿或已驳回状态可提交审核");
+        }
+
+        // 检查是否有报文
+        Long fieldCount = fieldMapper.selectCount(
+                new LambdaQueryWrapper<ApiMessageField>().eq(ApiMessageField::getApiDesignId, designId));
+        if (fieldCount == 0) {
+            throw new BusinessException("请至少添加一个报文字段后再提交审核");
+        }
+
+        design.setStatus("PENDING");
+        design.setUpdatedTime(LocalDateTime.now());
+        baseMapper.updateById(design);
+        log.info("提交审核: 接口 {} (ID={})", design.getServiceCode(), designId);
+        return design;
+    }
+
+    @Override
+    @Transactional
+    public ApiDesign approveDesign(Long designId, String reviewComment) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"PENDING".equals(design.getStatus())) {
+            throw new BusinessException("仅待审核状态可通过");
+        }
+
+        // 生成版本号
+        String newVersion = computeNextVersion(designId);
+        design.setVersion(newVersion);
+        design.setStatus("PUBLISHED");
+        design.setUpdatedTime(LocalDateTime.now());
+        baseMapper.updateById(design);
+
+        // 创建版本快照
+        saveVersionSnapshot(designId, newVersion);
+
+        log.info("审核通过: 接口 {} (ID={}), 版本 {}", design.getServiceCode(), designId, newVersion);
+        return design;
+    }
+
+    @Override
+    @Transactional
+    public ApiDesign rejectDesign(Long designId, String reviewComment) {
+        ApiDesign design = baseMapper.selectById(designId);
+        if (design == null) throw new BusinessException("接口设计不存在");
+        if (!"PENDING".equals(design.getStatus())) {
+            throw new BusinessException("仅待审核状态可驳回");
+        }
+
+        if (reviewComment == null || reviewComment.trim().isEmpty()) {
+            throw new BusinessException("驳回时必须填写审核意见");
+        }
+
+        design.setStatus("REJECTED");
+        design.setUpdatedTime(LocalDateTime.now());
+        baseMapper.updateById(design);
+        log.info("审核驳回: 接口 {} (ID={}), 原因: {}", design.getServiceCode(), designId, reviewComment);
+        return design;
+    }
+
+    private String computeNextVersion(Long designId) {
+        ApiDesignVersion lastVersion = versionMapper.selectOne(
+                new LambdaQueryWrapper<ApiDesignVersion>()
+                        .eq(ApiDesignVersion::getApiDesignId, designId)
+                        .orderByDesc(ApiDesignVersion::getCreatedTime)
+                        .last("LIMIT 1"));
+        if (lastVersion == null) {
+            return "V1.0";
+        }
+        // 递增主版本号
+        String current = lastVersion.getVersion();
+        if (current != null && current.startsWith("V")) {
+            try {
+                int major = Integer.parseInt(current.substring(1, current.indexOf('.')));
+                return "V" + (major + 1) + ".0";
+            } catch (Exception e) {
+                // fall through
+            }
+        }
+        return "V1.0";
+    }
+
+    private void saveVersionSnapshot(Long designId, String version) {
+        ApiDesign design = baseMapper.selectById(designId);
+        List<ApiMessageField> fields = fieldMapper.selectByDesignIdAndType(designId, "REQUEST");
+        fields.addAll(fieldMapper.selectByDesignIdAndType(designId, "RESPONSE"));
+
+        // 构建 JSON 快照
+        StringBuilder json = new StringBuilder();
+        json.append("{\"design\":{");
+        json.append("\"serviceCode\":\"").append(escapeJson(design.getServiceCode())).append("\",");
+        json.append("\"serviceCnName\":\"").append(escapeJson(design.getServiceCnName())).append("\",");
+        json.append("\"serviceEnName\":\"").append(escapeJson(design.getServiceEnName())).append("\",");
+        json.append("\"serviceVersion\":\"").append(escapeJson(design.getServiceVersion())).append("\",");
+        json.append("\"protocol\":\"").append(escapeJson(design.getProtocol())).append("\",");
+        json.append("\"status\":\"").append(design.getStatus()).append("\"");
+        json.append("},\"fields\":[");
+        for (int i = 0; i < fields.size(); i++) {
+            if (i > 0) json.append(",");
+            ApiMessageField f = fields.get(i);
+            json.append("{\"id\":").append(f.getId())
+                .append(",\"parentId\":").append(f.getParentId() != null ? f.getParentId() : "null")
+                .append(",\"fieldType\":\"").append(escapeJson(f.getFieldType())).append("\"")
+                .append(",\"fieldEnName\":\"").append(escapeJson(f.getFieldEnName())).append("\"")
+                .append(",\"fieldCnName\":\"").append(escapeJson(f.getFieldCnName())).append("\"")
+                .append(",\"itemCode\":\"").append(escapeJson(f.getItemCode())).append("\"")
+                .append(",\"sortOrder\":\"").append(f.getSortOrder()).append("\"")
+                .append(",\"level\":").append(f.getLevel())
+                .append("}");
+        }
+        json.append("]}");
+
+        ApiDesignVersion snapshot = new ApiDesignVersion();
+        snapshot.setApiDesignId(designId);
+        snapshot.setVersion(version);
+        snapshot.setSnapshotJson(json.toString());
+        snapshot.setCreatedTime(LocalDateTime.now());
+        versionMapper.insert(snapshot);
+    }
+
+    private String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    // ==================== 版本管理 ====================
+
+    public List<ApiDesignVersion> getVersions(Long designId) {
+        return versionMapper.selectList(
+                new LambdaQueryWrapper<ApiDesignVersion>()
+                        .eq(ApiDesignVersion::getApiDesignId, designId)
+                        .orderByDesc(ApiDesignVersion::getCreatedTime));
+    }
+
+    public ApiDesignVersion getVersionDetail(Long versionId) {
+        return versionMapper.selectById(versionId);
+    }
+
+    @Override
+    public String generateDDL(Long designId, String dbType) {
+        // 接口设计不生成 DDL — 留空或返回提示
+        return "-- 接口设计无 DDL。DDL 生成仅适用于数据库表设计。";
+    }
+
+    @Override
+    public String generateExcelExport(Long designId) {
+        // 导出逻辑在 Controller 层用 POI 实现
+        return "";
+    }
+}

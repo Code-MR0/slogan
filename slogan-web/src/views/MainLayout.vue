@@ -32,6 +32,12 @@
           <span slot="title">表设计</span>
         </el-menu-item>
 
+        <!-- 接口设计 — developer -->
+        <el-menu-item v-if="canDesign" index="/apis">
+          <i class="el-icon-connection"></i>
+          <span slot="title">接口设计</span>
+        </el-menu-item>
+
         <!-- 审核中心 — reviewer -->
         <el-menu-item v-if="canReview" index="/review">
           <i class="el-icon-s-check"></i>

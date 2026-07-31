@@ -48,6 +48,36 @@ const routes = [
         meta: { title: '编辑表设计' }
       },
       {
+        path: 'apis',
+        name: 'ApiList',
+        component: () => import('@/views/ApiList.vue'),
+        meta: { title: '接口设计' }
+      },
+      {
+        path: 'apis/create',
+        name: 'ApiCreate',
+        component: () => import('@/views/ApiEdit.vue'),
+        meta: { title: '新建接口' }
+      },
+      {
+        path: 'apis/:id/edit',
+        name: 'ApiEdit',
+        component: () => import('@/views/ApiEdit.vue'),
+        meta: { title: '编辑接口设计' }
+      },
+      {
+        path: 'apis/:id/history',
+        name: 'ApiHistory',
+        component: () => import('@/views/VersionHistory.vue'),
+        meta: { title: '接口版本管理' }
+      },
+      {
+        path: 'tables/:id/history',
+        name: 'TableHistory',
+        component: () => import('@/views/VersionHistory.vue'),
+        meta: { title: '表版本管理' }
+      },
+      {
         path: 'review',
         name: 'Review',
         component: () => import('@/views/ReviewCenter.vue'),

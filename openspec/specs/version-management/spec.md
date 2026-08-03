@@ -57,13 +57,14 @@
   3. 生成新版本号
   4. 插入新版本快照（记录回滚操作）
 
-## API
+## API 详细规格
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/tables/{id}/versions` | 表版本列表 |
-| GET | `/api/tables/{id}/versions/{vid}` | 表版本详情 |
-| POST | `/api/tables/{id}/rollback` | 表回滚到指定版本 |
-| GET | `/api/apis/{id}/versions` | 接口版本列表 |
-| GET | `/api/apis/{id}/versions/{vid}` | 接口版本详情 |
-| POST | `/api/apis/{id}/rollback` | 接口回滚到指定版本 |
+| 端点 | 文档 |
+|------|------|
+| 表版本列表 | [GET /api/tables/{id}/versions](../api/version/list-tables.md) |
+| 表版本详情 | [GET /api/tables/{id}/versions/{versionId}](../api/version/detail-tables.md) |
+| 表版本 Diff | [GET /api/tables/{id}/versions/diff](../api/version/diff.md) |
+| 表回滚 | [POST /api/tables/{id}/rollback](../api/version/rollback-tables.md) |
+| 接口版本列表 | [GET /api/apis/{id}/versions](../api/apis/versions/list.md) |
+| 接口版本详情 | [GET /api/apis/{id}/versions/{versionId}](../api/apis/versions/detail.md) |
+| 接口回滚 | [POST /api/apis/{id}/rollback](../api/apis/versions/rollback.md) |

@@ -78,3 +78,21 @@
 - **提交审核**：需弹窗确认，提交后状态变为 PENDING，不可编辑
 - **审核通过**→ PUBLISHED：生成版本快照，不可编辑
 - **审核驳回**→ REJECTED：可重新编辑，编辑后回到 DRAFT
+
+## API 详细规格
+
+| 端点 | 文档 |
+|------|------|
+| 列表 | [GET /api/tables](../api/tables/list.md) |
+| 详情 | [GET /api/tables/{id}](../api/tables/detail.md) |
+| 创建 | [POST /api/tables](../api/tables/create.md) |
+| 更新 | [PUT /api/tables/{id}](../api/tables/update.md) |
+| 删除 | [DELETE /api/tables/{id}](../api/tables/delete.md) |
+| 字段列表 | [GET /api/tables/{id}/fields](../api/tables/fields/list.md) |
+| 添加字段 | [POST /api/tables/{id}/fields](../api/tables/fields/add.md) |
+| 更新字段 | [PUT /api/tables/{id}/fields/{fieldId}](../api/tables/fields/update.md) |
+| 删除字段 | [DELETE /api/tables/{id}/fields/{fieldId}](../api/tables/fields/delete.md) |
+| 移动字段 | [PUT /api/tables/{id}/fields/{fieldId}/move](../api/tables/fields/move.md) |
+| DDL | [GET /api/tables/{id}/ddl](../api/tables/ddl.md) |
+| 提交审核 | [POST /api/tables/{id}/submit-review](../api/tables/submit-review.md) |
+| 导出 | [GET /api/tables/{id}/export](../api/tables/export.md) |

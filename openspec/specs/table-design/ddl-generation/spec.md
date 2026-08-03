@@ -76,11 +76,8 @@ CREATE UNIQUE INDEX UK_COL1_COL2 ON TABLE_NAME (COL1, COL2);
 - TableEdit.vue 右侧，字段列表下方
 - 索引配置区域：索引名 / 类型 / 字段选择
 
-## API
+## API 详细规格
 
 DDL 生成不独立暴露 API。通过表设计的预览接口获取：
 
-```
-GET /api/tables/{id}/ddl?dbType=mysql   → 返回 DDL 文本
-GET /api/tables/{id}/ddl?dbType=oracle  → 返回 DDL 文本
-```
+[GET /api/tables/{id}/ddl](../api/tables/ddl.md)

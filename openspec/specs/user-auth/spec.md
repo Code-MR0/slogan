@@ -49,16 +49,18 @@
 - BCrypt 加密存储
 - 登录接口不返回密码字段
 
-## API
+## API 详细规格
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/auth/login` | 登录，返回 JWT token + 用户信息 |
-| POST | `/api/auth/switch-role` | 切换当前角色，返回新 token |
-| GET | `/api/users` | 用户列表（admin） |
-| POST | `/api/users` | 创建用户（admin） |
-| PUT | `/api/users/{id}` | 编辑用户（admin） |
-| DELETE | `/api/users/{id}` | 删除用户（admin） |
+| 端点 | 文档 |
+|------|------|
+| 登录 | [POST /api/auth/login](../api/auth/login.md) |
+| 当前用户 | [GET /api/auth/me](../api/auth/me.md) |
+| 切换角色 | [POST /api/auth/switch-role](../api/auth/switch-role.md) |
+| 用户列表 | [GET /api/users](../api/users/list.md) |
+| 用户详情 | [GET /api/users/{id}](../api/users/detail.md) |
+| 创建用户 | [POST /api/users](../api/users/create.md) |
+| 更新用户 | [PUT /api/users/{id}](../api/users/update.md) |
+| 删除用户 | [DELETE /api/users/{id}](../api/users/delete.md) |
 
 ## 并发编辑乐观锁
 

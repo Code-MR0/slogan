@@ -68,12 +68,12 @@
 2. 添加到根节点下
 3. 映射后不再联动（源表修改不影响已映射的报文）
 
-## API
+## API 详细规格
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/apis/{id}/fields` | 获取报文树（按 messageType 筛选） |
-| POST | `/api/apis/{id}/fields` | 批量添加报文字段 |
-| PUT | `/api/apis/{id}/fields/{fid}` | 更新字段属性 |
-| DELETE | `/api/apis/{id}/fields/{fid}` | 删除字段（级联删子字段） |
-| PUT | `/api/apis/{id}/fields/{fid}/move` | 移动字段（上移/下移/升级/降级） |
+| 端点 | 文档 |
+|------|------|
+| 报文树 | [GET /api/apis/{id}/fields](../api/apis/fields/list.md) |
+| 添加字段 | [POST /api/apis/{id}/fields](../api/apis/fields/add.md) |
+| 更新字段 | [PUT /api/apis/{id}/fields/{fieldId}](../api/apis/fields/update.md) |
+| 删除字段 | [DELETE /api/apis/{id}/fields/{fieldId}](../api/apis/fields/delete.md) |
+| 移动字段 | [PUT /api/apis/{id}/fields/{fieldId}/move](../api/apis/fields/move.md) |

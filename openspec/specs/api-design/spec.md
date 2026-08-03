@@ -66,18 +66,18 @@
 - **审核通过**→ PUBLISHED：生成版本快照（含基本信息 + 完整报文树 JSON）
 - **审核驳回**→ REJECTED：可重新编辑
 
-## API
+## API 详细规格
 
-前缀 `/api/apis`：
+| 端点 | 文档 |
+|------|------|
+| 列表 | [GET /api/apis](../api/apis/list.md) |
+| 详情 | [GET /api/apis/{id}](../api/apis/detail.md) |
+| 创建 | [POST /api/apis](../api/apis/create.md) |
+| 更新 | [PUT /api/apis/{id}](../api/apis/update.md) |
+| 删除 | [DELETE /api/apis/{id}](../api/apis/delete.md) |
+| 提交审核 | [POST /api/apis/{id}/submit](../api/apis/submit.md) |
+| 审核通过 | [POST /api/apis/{id}/approve](../api/apis/approve.md) |
+| 审核驳回 | [POST /api/apis/{id}/reject](../api/apis/reject.md) |
+| 导出 | [GET /api/apis/{id}/export](../api/apis/export.md) |
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/apis` | 接口列表（keyword, status 筛选） |
-| GET | `/api/apis/{id}` | 接口详情（含报文树） |
-| POST | `/api/apis` | 创建接口 |
-| PUT | `/api/apis/{id}` | 更新基本信息 |
-| DELETE | `/api/apis/{id}` | 删除（仅 DRAFT） |
-| GET | `/api/apis/{id}/export` | 导出 Excel |
-| POST | `/api/apis/{id}/submit` | 提交审核 |
-| POST | `/api/apis/{id}/approve` | 审核通过（审核员） |
-| POST | `/api/apis/{id}/reject` | 审核驳回（审核员） |
+报文字段相关 API 见 [报文树 API 规格](#报文树-api-规格)。

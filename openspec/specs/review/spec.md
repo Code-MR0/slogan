@@ -58,15 +58,14 @@ DRAFT ──提交审核──→ PENDING
 - **实现**：遍历每个 targetId，逐个校验状态 → 逐个执行审核操作 → 返回成功/失败统计
 - **API**：`POST /api/review/batch` — `{ targetType, ids:[], result: "PASS"|"REJECT", comment }`
 
-## API
+## API 详细规格
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/review?targetType={}&status={}` | 审核列表 |
-| POST | `/api/tables/{id}/submit` | 提交表审核 |
-| POST | `/api/tables/{id}/approve` | 通过表审核 |
-| POST | `/api/tables/{id}/reject` | 驳回表审核 |
-| POST | `/api/apis/{id}/submit` | 提交接口审核 |
-| POST | `/api/apis/{id}/approve` | 通过接口审核 |
-| POST | `/api/apis/{id}/reject` | 驳回接口审核 |
-| POST | `/api/review/batch` | 批量审核 |
+| 端点 | 文档 |
+|------|------|
+| 待审核列表 | [GET /api/review/pending](../api/review/pending.md) |
+| 表审核通过 | [POST /api/review/{designId}/approve](../api/review/approve.md) |
+| 表审核驳回 | [POST /api/review/{designId}/reject](../api/review/reject.md) |
+| 接口审核通过 | [POST /api/apis/{id}/approve](../api/apis/approve.md) |
+| 接口审核驳回 | [POST /api/apis/{id}/reject](../api/apis/reject.md) |
+| 表提交审核 | [POST /api/tables/{id}/submit-review](../api/tables/submit-review.md) |
+| 接口提交审核 | [POST /api/apis/{id}/submit](../api/apis/submit.md) |

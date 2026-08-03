@@ -71,3 +71,16 @@
 ## 全局可见性
 
 标准数据项和码值对所有角色、所有系统的用户全局可见，不受多租户隔离限制。
+
+## API 详细规格
+
+| 端点 | 文档 |
+|------|------|
+| 分类树 | [GET /api/data-items/category-tree](../api/data-items/category-tree.md) |
+| 搜索 | [GET /api/data-items/search](../api/data-items/search.md) |
+| 详情 | [GET /api/data-items/{id}](../api/data-items/detail.md) |
+| 关联码值 | [GET /api/data-items/{id}/code-values](../api/data-items/code-values.md) |
+| 导入 | [POST /api/data-items/import](../api/data-items/import.md) |
+| 码值搜索 | [GET /api/code-values/search](../api/code-values/search.md) |
+| 码值按域查 | [GET /api/code-values/by-domain](../api/code-values/by-domain.md) |
+| 码值导入 | [POST /api/code-values/import](../api/code-values/import.md) |

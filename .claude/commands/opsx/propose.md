@@ -1,177 +1,110 @@
 ---
 name: "OPSX: Propose"
-description: "将需求想法转化为结构化规格文档（提案 + 设计 + 任务拆解），项目根目录下的 openspec/changes/ 中"
-category: "Workflow"
-tags: ["需求", "规划", "规格", "OpenSpec"]
+description: 一步创建变更并生成所有产出物
+allowed-tools: Bash(openspec-cn:*)
+category: Workflow
+tags: [workflow, artifacts, experimental]
 ---
 
-# OPSX: Propose
+提议新变更 - 一步创建变更并生成所有产出物。
 
-## 职责
+我将创建一个包含以下产出物的变更：
+- proposal.md（做什么 & 为什么）
+- design.md（怎么做）
+- tasks.md（实现步骤）
 
-将用户的一个需求想法（自然语言描述）转化为可执行的结构化规格文档。产出三个文件到 `openspec/changes/<change-name>/` 目录：
+准备实现时，运行 /opsx:apply
 
-| 文件 | 内容 |
-|------|------|
-| `proposal.md` | 做什么 & 为什么做、范围界定、P0/P1 优先级划分 |
-| `design.md` | 怎么做、架构方案、关键决策 |
-| `tasks.md` | 可检查的任务清单（每个任务 = 一个独立 commit） |
+---
 
-## 工作模式
+**Store 选择：** 如果用户指定了某个 Store（Store 是在本机注册的独立 OpenSpec 仓库），或者工作位于某个 Store 中，请运行 `openspec-cn store list --json` 来查找已注册的 Store ID，然后在读写规范和变更的命令上传递 `--store <id>` 参数（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`）。其他命令不需要此参数。命令输出的提示信息中已包含该参数；请在后续操作中保留它。如果没有指定 Store，命令将对最近的本地 `openspec/` 根目录生效。
 
+**输入**：`/opsx:propose` 之后的参数是变更名称（kebab-case），或用户想要构建内容的描述。
 
-### 面向专业开发者
+**步骤**
 
-- 可以直接讨论技术方案、架构选型
-- 关注实现效率和技术合理性
-- 可以复用项目已有的模式和约定
+1. **如果没有提供输入，询问他们想要构建什么**
 
+   使用 **AskUserQuestion tool**（开放式，无预设选项）询问：
+   > "您想要处理什么变更？请描述您想要构建或修复的内容。"
 
-## 步骤
+   根据他们的描述，推导出一个 kebab-case 名称（例如："add user authentication" → `add-user-auth`）。
 
-### 步骤 1：理解需求
+   **重要提示**：在不了解用户想要构建什么的情况下，请勿继续。
 
-- 接收用户自然语言描述的需求
-- 如果描述模糊，用 **AskUserQuestion** 追问澄清：
-  - "这个功能解决谁的什么问题？"
-  - "你觉得什么样的输出算做完了？"
-  - "有没有类似的参考？"
-- 提炼出核心目标和验收标准（1-3 条）
+2. **创建变更目录**
+   ```bash
+   openspec-cn new change "<name>"
+   ```
+   这将在 CLI 解析的规划主目录中创建一个脚手架变更。
 
-### 步骤 2：确定变更名称
+3. **获取产出物构建顺序**
+   ```bash
+   openspec-cn status --change "<name>" --json
+   ```
+   解析 JSON 以获取：
+   - `applyRequires`: 实现前所需的产出物 ID 数组（例如：`["tasks"]`）
+   - `artifacts`: 所有产出物及其状态和依赖项的列表
+   - `planningHome`、`changeRoot`、`artifactPaths` 和 `actionContext`：路径和范围上下文。使用这些而不是假设仓库本地路径。
 
-- 从需求描述中提取关键词，推导 kebab-case 的变更名称
-- 示例："添加用户登录功能" → `add-user-login`
-- 示例："修复订单列表分页问题" → `fix-order-pagination`
-- 如不确定，向用户确认名称
+4. **按顺序创建产出物直到准备好应用**
 
-### 步骤 3：创建目录结构
+   使用 **TodoWrite tool** 跟踪产出物的进度。
 
-创建 `openspec/changes/<change-name>/` 目录，包含三个文件：
-- `proposal.md`
-- `design.md`
-- `tasks.md`
+   按依赖顺序循环遍历产出物（没有待处理依赖项的产出物优先）：
 
-> 如果 `openspec/` 目录不存在，先创建它并添加 `.gitkeep`。
+   a. **对于每个 `ready`（依赖项已满足）的产出物**：
+      - 获取指令：
+        ```bash
+        openspec-cn instructions <artifact-id> --change "<name>" --json
+        ```
+      - 指令 JSON 包括：
+        - `context`：项目背景（对你的约束 - 不要包含在输出中）
+        - `rules`：产出物特定规则（对你的约束 - 不要包含在输出中）
+        - `template`：用于输出文件的结构
+        - `instruction`：此产出物类型的 Schema 特定指导
+        - `resolvedOutputPath`：已解析的写入产出物的路径或模式
+        - `dependencies`：已完成的产出物，用于读取上下文
+      - 读取任何已完成的依赖文件以获取上下文
+      - 使用 `template` 作为结构创建产出物文件，写入 `resolvedOutputPath`
+      - 应用 `context` 和 `rules` 作为约束 - 但不要将它们复制到文件中
+      - 显示简短进度："✓ 已创建 <artifact-id>"
 
-### 步骤 4：编写 proposal.md
+   b. **继续直到所有 `applyRequires` 产出物完成**
+      - 创建每个产出物后，重新运行 `openspec-cn status --change "<name>" --json`
+      - 检查 `applyRequires` 中的每个产出物 ID 在 artifacts 数组中是否具有 `status: "done"`
+      - 当所有 `applyRequires` 产出物完成时停止
 
-**做什么 & 为什么做**
-```
-# 提案：<变更名称>
+   c. **如果产出物需要用户输入**（上下文不清楚）：
+      - 使用 **AskUserQuestion tool** 进行澄清
+      - 然后继续创建
 
-## 概述
-用 1-3 句话说明要做什么，为什么做。
+5. **显示最终状态**
+   ```bash
+   openspec-cn status --change "<name>"
+   ```
 
-## 用户故事
-作为 <角色>，
-我想要 <功能/能力>，
-以便 <业务价值>。
+**输出**
 
-## 验收标准
-- [ ] P0: ...
-- [ ] P0: ...
-- [ ] P1: ...
+完成所有产出物后，总结：
+- 变更名称和位置
+- 已创建产出物的列表及简要描述
+- 准备就绪："所有产出物已创建！准备好实现。"
+- 提示："运行 `/opsx:apply` 以开始实现。"
 
-## 范围界定
+**产出物创建指南**
 
-### 在范围内
-- 功能 A
-- 功能 B
+- 遵循每个产出物类型的 `openspec-cn instructions` 中的 `instruction` 字段
+- Schema 定义了每个产出物应包含的内容，遵循它
+- 在创建新产出物之前阅读依赖产出物以获取上下文
+- 使用 `template` 作为输出文件的结构 - 填充其各个部分
+- **重要提示**：`context` 和 `rules` 是对你的约束，而不是文件内容
+  - 不要将 `<context>`、`<rules>`、`<project_context>` 块复制到产出物中
+  - 这些引导你编写内容，但不应出现在输出中
 
-### 不在范围内（明确排除）
-- 功能 X（后续迭代）
-- 功能 Y（不相关）
-
-## 优先级
-
-### P0（本次必须完成）
-- ...
-
-### P1（设计时考虑，本次不实现）
-- ...
-```
-
-- P0 是必须完成的核心功能，P1 是后续迭代
-- 验收标准要可检查（能用 yes/no 回答）
-
-### 步骤 5：编写 design.md
-
-**怎么做**
-```
-# 设计：<变更名称>
-
-## 架构方案
-<描述整体方案，含组件/模块交互>
-
-## 关键决策
-
-### 决策 1：<标题>
-- **选项**: A / B / C
-- **选择**: A
-- **理由**: ...
-- **影响**: ...
-
-## 数据流
-<数据如何流转，核心流程>
-
-## 接口/API（如适用）
-<接口定义、参数、返回值>
-
-## 影响分析
-<会影响哪些已有模块，是否需要迁移>
-```
-
-- 保持简洁，重点在关键决策和数据流
-- 不需要过度设计，够下一个步骤的任务拆解用即可
-
-### 步骤 6：编写 tasks.md
-
-**任务清单**
-```
-# 任务：<变更名称>
-
-## P0 任务（本次实现）
-
-- [ ] `<commit-message>` — <描述>（~<估算行数> 行）
-  涉及文件：<file1>, <file2>
-
-## P1 任务（后续迭代）
-
-- [ ] `<commit-message>` — <描述>
-```
-
-- 每个任务对应一个独立 commit
-- 每个任务 50-300 行变更
-- 按照实现顺序排列（依赖前置）
-- 对每个任务标注涉及的文件（方便 AI 定位上下文）
-
-### 步骤 7：展示摘要
-
-生成完成后，用简洁格式向用户展示摘要：
-
-```
-## 摘要
-
-变更：<change-name>
-
-### 做什么
-<一句话说明>
-
-### P0 任务
-1. ...
-2. ...
-
-### P1（后续）
-- ...
-- ...
-
-已生成：openspec/changes/<change-name>/
-```
-
-## 提示
-
-- 如果项目已有其他 `openspec/changes/` 中的提案，先阅读它们以保持一致风格
-- 如果项目有既定的架构约定（如 NestJS 模块结构），在 design.md 中遵循
-- Proposal.md 保持业务语言，design.md 可以进入技术细节
-- 不确定的技术方案，**先研究再决定**，而不是猜测
+**护栏**
+- 创建实现所需的所有产出物（由 Schema 的 `apply.requires` 定义）
+- 在创建新产出物之前始终阅读依赖产出物
+- 如果上下文极其不清楚，询问用户 - 但倾向于做出合理的决定以保持势头
+- 如果同名变更已存在，询问用户是否要继续处理它或创建一个新的
+- 在继续下一个之前，验证写入后每个产出物文件是否存在

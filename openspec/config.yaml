@@ -1,20 +1,97 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# 项目上下文 — AI 创建/更新 spec 时自动注入
+context: |
+  技术栈: Spring Boot 2.7 + MyBatis-Plus + MySQL + Vue 2 + Element UI
+  部署方式: 单体 JAR，前端 dist/ 内嵌 static/
+  认证: Spring Security + JWT，BCrypt 密码加密
+  多租户: MyBatis-Plus TenantLineHandler，按 system_id 隔离
+  状态机: DRAFT → PENDING → PUBLISHED / REJECTED → DRAFT
+  版本策略: 审核通过时 JSON 全量快照写入版本表
+  包结构: controller / service / mapper / entity / dto / config 按技术层分包
+  约束: 单值字段必须来自标准数据项，禁止外键，禁止在线编辑标准数据项
+  领域术语: 标准数据项(数据项)、码值、表设计、接口设计、报文、审核、版本快照、多租户
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+# 模块索引
+modules:
+  - path: specs/data-item/
+    description: 标准数据项管理（导入、分类树、搜索、详情）+ 码值管理
+  - path: specs/table-design/
+    description: 数据库表设计（CRUD、字段管理、DDL 生成、Excel 导出）
+  - path: specs/api-design/
+    description: 接口设计（CRUD、报文树、审核、Excel 导出）
+  - path: specs/review/
+    description: 审核发布流程（提交、通过、驳回、批量审核）
+  - path: specs/user-auth/
+    description: 用户认证与权限（登录、RBAC、多租户、角色切换）
+  - path: specs/version-management/
+    description: 版本管理（快照、Diff、回滚）
+
+# Commit 格式模板
+commitTemplates:
+  backend:
+    - "feat(db): 新增{模块}DDL"
+    - "feat(entity): 新增{模块}实体"
+    - "feat(mapper): 新增{模块}Mapper"
+    - "feat(dto): 新增{模块}DTO"
+    - "feat(api): 实现{模块}Service"
+    - "feat(api): 实现{模块}Controller"
+    - "test(api): {模块}Service 单元测试"
+    - "docs: 同步{模块}设计文档"
+  frontend:
+    - "feat(web): 创建{模块}列表页"
+    - "feat(web): 创建{模块}编辑页"
+    - "feat(web): 扩展路由和菜单权限"
+  format: "<type>(<scope>): <subject>"
+  types:
+    feat: 新功能
+    fix: Bug 修复
+    refactor: 重构
+    docs: 文档
+    test: 测试
+    chore: 构建/工具
+    perf: 性能优化
+    ci: CI/CD 配置
+
+# Artifact 规则
+rules:
+  proposal:
+    - 每个 proposal 对应一个 changes/ 子目录
+    - 必须包含 Non-goals 节
+    - 用 PRD 中的功能编号（如 F-IF-001）追溯到需求
+  design:
+    - 每个 design 必须列出关键决策及理由
+    - 涉及新模块时注明对应的 specs/ 模块路径
+    - 包含影响分析表（哪些已有模块受影响）
+  tasks:
+    - 每个 task = 一个独立 commit
+    - 粒度: 1-8 文件，50-300 行代码
+    - 按实现依赖排序
+  spec:
+    - 文件名 = 概念名称（kebab-case）
+    - 只描述当前行为，不写未来计划
+    - 超过一个可独立描述的概念时拆分子模块
+
+# 提交前检查清单
+reviewChecklist:
+  - id: tdd
+    label: TDD
+    standard: TDD skill 已加载 + 测试通过 + 覆盖率 ≥80%
+  - id: code-review
+    label: 代码审查
+    standard: /review 已通过，无 CRITICAL 问题
+  - id: architecture
+    label: 架构检查
+    standard: architecture-gate 三问通过 + improve-codebase-architecture 无 P0 问题
+  - id: security
+    label: 安全审查
+    standard: /cso 已通过（仅 auth/finance/system 模块必须）
+  - id: docs
+    label: 文档审查
+    standard: grill-with-docs 已通过，无遗漏/矛盾
+  - id: doc-sync
+    label: 文档反写
+    standard: 改了什么文档就同步了什么
+  - id: todolist
+    label: 进度追踪
+    standard: todolist.md 中对应任务已勾选

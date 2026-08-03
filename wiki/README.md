@@ -1,18 +1,22 @@
 # 项目知识库
 
+> 人维护的长期知识。不随单次代码变更频繁变化。
+
 ## 目录索引
 
-### specs/ — 架构规格
-- [architecture-spec.md](specs/architecture-spec.md) — 系统架构设计文档
+### architecture/ — 架构设计
+- [architecture-spec.md](architecture/architecture-spec.md) — 系统架构设计文档 V1.1（User Stories、实现决策、Out of Scope）
 
-### ddl/ — 数据库 DDL
-- [01-init-schema.sql](ddl/01-init-schema.sql) — 初始化建表脚本
-- [02-api-design.sql](ddl/02-api-design.sql) — 接口设计模块 DDL
+### toolchain/ — AI 工具链
+- [toolchain-integration.md](toolchain/toolchain-integration.md) — create-vibe-app + OpenSpec + create-vibe-workflow 三工具整合说明
 
-### agents/ — Agent 配置
-- [domain.md](agents/domain.md) — Single-context 布局说明 (CONTEXT.md + docs/adr/)
-- [issue-tracker.md](agents/issue-tracker.md) — GitHub Issues 操作规范
-- [triage-labels.md](agents/triage-labels.md) — Issue 分类标签定义
+### adr/ — 架构决策记录
+- 由 `domain-modeling` skill 自动创建和维护
+- 格式：`NNNN-简短标题.md`（如 `0001-use-mybatis-plus-for-orm.md`）
 
-### 根目录文档
-- [commands-and-scenarios.md](commands-and-scenarios.md) — 命令清单与常见使用场景流程
+### guides/ — 操作指南
+- [commands-and-scenarios.md](guides/commands-and-scenarios.md) — 命令清单与常见使用场景流程
+
+### reference/ddl/ — 数据库 DDL 参考
+- [01-init-schema.sql](reference/ddl/01-init-schema.sql) — 初始化建表脚本
+- [02-api-design.sql](reference/ddl/02-api-design.sql) — 接口设计模块 DDL

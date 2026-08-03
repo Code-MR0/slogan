@@ -5,7 +5,7 @@
 ## 阶段追踪
 
 - [x] 层1: 需求验证 → `requirement/需求.md` 已定义
-- [x] 层2: 想法追问 → `wiki/specs/architecture-spec.md` 已定义
+- [x] 层2: 想法追问 → `wiki/architecture/architecture-spec.md` 已定义
 - [x] 层3: 需求规格 → `openspec/changes/phase2-interface-design/` 已生成
 - [x] 层4: 方案设计 → `design.md` 已编写
 - [x] 层5: 计划拆分 → `tasks.md` 已编写

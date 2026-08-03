@@ -27,8 +27,8 @@
 
 ## 完整需求文档
 
-原始需求不在此目录，位于 `requirement/` 和 `wiki/specs/`：
+原始需求不在此目录，位于 `requirement/` 和 `wiki/architecture/`：
 
 - `requirement/需求.md` — 软件需求规格说明书 (PRD/SRS V1.0)
 - `requirement/导入导出规范.md` — 导入导出格式规范
-- `wiki/specs/architecture-spec.md` — 架构设计 Spec V1.1
+- `wiki/architecture/architecture-spec.md` — 架构设计 Spec V1.1

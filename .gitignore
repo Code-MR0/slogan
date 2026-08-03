@@ -1,3 +1,5 @@
 node_modules
 target/
 *.log
+slogan-web/dist/
+.claude/skills/gstack/

@@ -6,14 +6,19 @@ category: Workflow
 tags: [workflow, artifacts, experimental]
 ---
 
-提议新变更 - 一步创建变更并生成所有产出物。
+提议新变更 - 在 OpenSpec 中一步创建变更并生成所有产出物。
+
+在 9 层工作流中，本命令对应**层3（需求规格）**。执行后进入：
+- 层4（方案设计）：`superpowers:brainstorming`
+- 层5（计划拆分）：`superpowers:writing-plans`
+- 层6（编码测试）：`superpowers:test-driven-development`
 
 我将创建一个包含以下产出物的变更：
 - proposal.md（做什么 & 为什么）
-- design.md（怎么做）
+- design.md（产品设计：交互、用户体验、功能行为）
 - tasks.md（实现步骤）
 
-准备实现时，运行 /opsx:apply
+完成所有产出物后，提示进入层4（方案设计）。
 
 ---
 
@@ -89,8 +94,7 @@ tags: [workflow, artifacts, experimental]
 完成所有产出物后，总结：
 - 变更名称和位置
 - 已创建产出物的列表及简要描述
-- 准备就绪："所有产出物已创建！准备好实现。"
-- 提示："运行 `/opsx:apply` 以开始实现。"
+- 提示：变更提案已就绪。在 9 层工作流中，你已完成**层3（需求规格）**，接下来进入**层4（方案设计）**：运行 `superpowers:brainstorming` 设计技术方案，产出 `openspec/changes/<name>/tech-design.md`。
 
 **产出物创建指南**
 

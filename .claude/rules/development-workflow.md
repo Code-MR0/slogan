@@ -133,12 +133,30 @@ systematic-debugging  /browse + /qa          architecture-gate    caveman（精�
 - 可选：to-prd skill 自动整理对话内容为 PRD
 - **跳过条件**：单文件小修小改（<50行）
 
+#### 🚧 变更提案门禁（层3 必要条件）
+
+> **铁律：`openspec/changes/` 下无活跃变更提案时，禁止编辑任何代码文件。**
+
+**触发条件** — AI 准备写代码（Edit/Write/Bash 操作 .java/.vue/.xml 等文件）时：
+1. 检查 `openspec/changes/` 下是否有活跃变更（排除 `archive/` 目录）
+2. 有 → 继续正常流程
+3. 无 → **停止，询问用户**："当前没有活跃的变更提案。是否运行 `/opsx:propose` 创建提案？"
+   - 用户同意 → 执行 `/opsx:propose` 创建提案
+   - 用户拒绝或表示"不想创建" → **只能文字回复讨论，禁止修改任何文件**
+   - 在白板讨论模式中，AI 可以讨论方案、回答技术问题、给出建议，但不得写代码
+
+**例外**（允许无提案直接修改）：
+- `todolist.md`（进度追踪文件本身）
+- `memory/` 目录下的记忆文件
+- `.claude/` 下的 rules/skills/hooks 配置文件
+- 明显的紧急修复（用户明确说"紧急 bug 修复，跳过流程"）
+
 ### 层4: 方案设计 — superpowers brainstorming
 
 **目的**：2-3 种技术方案对比，选最优路径。
 
 - 一次只问一个问题
-- 产出设计文档到 `docs/superpowers/specs/`
+- 产出技术方案到 `openspec/changes/<name>/tech-design.md`
 
 ### 🚧 人类确认门禁（层4→层5 之间）
 
@@ -231,7 +249,7 @@ systematic-debugging  /browse + /qa          architecture-gate    caveman（精�
 
 | # | 检查项 | 通过标准 | 未通过时 |
 |---|--------|----------|----------|
-| 1 | TDD | TDD skill 已加载 + 测试通过 + 覆盖率 ≥80% | 先跑 TDD 流程 |
+| 1 | TDD | TDD skill 已加载 + 测试通过（`mvn test` 绿色） | 先跑 TDD 流程 |
 | 2 | 代码审查 | `/review` 已通过 + 无 CRITICAL 问题 | 立即运行 `/review` |
 | 3 | 架构检查 | `architecture-gate` + `improve-codebase-architecture` 已通过 | 立即运行两项 |
 | 4 | 安全审查 | `/cso` 已通过（仅 auth/finance/system 模块） | 立即运行 `/cso` |

@@ -52,35 +52,29 @@ tags: [workflow, archive, experimental]
 
 4. **评估 delta spec 同步状态**
 
-   使用状态 JSON 中的 `artifactPaths.specs.existingOutputPaths` 检查 delta specs。若无，无同步提示地继续。
+   使用状态 JSON 中的 `artifactPaths.specs.existingOutputPaths` 检查 delta specs。若无，直接继续归档。
 
    **若存在 delta specs：**
    - 将每个 delta spec 与 `openspec/specs/<capability>/spec.md` 的主 spec 比较
-   - 确定将应用哪些更改（新增、修改、删除、重命名）
-   - 提示前展示合并汇总
+   - 展示合并汇总（新增、修改、删除、重命名）
+   - 提示用户选择：
+     - "同步并归档（推荐）" → 不加 `--skip-specs`，CLI 自动合并
+     - "跳过同步直接归档" → 加 `--skip-specs`
 
-   **提示选项：**
-   - 若需更改："立即同步（推荐）"、"不同步归档"
-   - 若已同步："立即归档"、"仍同步"、"取消"
-
-   若用户选择同步，使用 Task tool（subagent_type: "general-purpose", prompt: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"）。无论选什么都继续归档。
+   `openspec-cn archive` 默认自动同步 spec 到主规范，无需手动合并。
 
 5. **执行归档**
 
-   若 `planningHome.changesDir` 下不存在 `archive` 目录则创建：
+   根据上一步用户选择决定是否加 `--skip-specs`：
    ```bash
-   mkdir -p "<planningHome.changesDir>/archive"
+   openspec-cn archive "<name>" --json   # 同步并归档（默认）
+   openspec-cn archive "<name>" --json --skip-specs  # 跳过同步
    ```
 
-   使用当前日期生成目标名：`YYYY-MM-DD-<change-name>`
-
-   **检查目标是否已存在：**
-   - 是：报错失败，建议重命名现有归档或使用不同日期
-   - 否：移动 `changeRoot` 到归档目录
-
-   ```bash
-   mv "<changeRoot>" "<planningHome.changesDir>/archive/YYYY-MM-DD-<name>"
-   ```
+   `openspec-cn archive` CLI 会自动处理：
+   - 变更目录移至 `archive/YYYY-MM-DD-<name>/`
+   - delta spec 合并到主 `specs/` 目录（除非 `--skip-specs`）
+   - 验证、冲突检测
 
 6. **展示汇总**
 
@@ -91,71 +85,9 @@ tags: [workflow, archive, experimental]
    - spec 同步状态（已同步 / 跳过同步 / 无 delta specs）
    - 关于任何警告的说明（未完成产出物/任务）
 
-**成功时输出**
-
-```
-## 归档完成
-
-**变更：** <change-name>
-**Schema：** <schema-name>
-**归档到：** 从 `planningHome.changesDir`/YYYY-MM-DD-<name>/ 派生的归档路径
-**Specs：** ✓ 已同步到主 specs
-
-所有产出物完成。所有任务完成。
-```
-
-**成功时输出（无 Delta Specs）**
-
-```
-## 归档完成
-
-**变更：** <change-name>
-**Schema：** <schema-name>
-**归档到：** 从 `planningHome.changesDir`/YYYY-MM-DD-<name>/ 派生的归档路径
-**Specs：** 无 delta specs
-
-所有产出物完成。所有任务完成。
-```
-
-**成功时输出（带警告）**
-
-```
-## 归档完成（带警告）
-
-**变更：** <change-name>
-**Schema：** <schema-name>
-**归档到：** 从 `planningHome.changesDir`/YYYY-MM-DD-<name>/ 派生的归档路径
-**Specs：** 跳过同步（用户选择跳过）
-
-**警告：**
-- 带 2 个未完成产出物归档
-- 带 3 个未完成任务归档
-- Delta spec 同步被跳过（用户选择跳过）
-
-若非有意，请审查归档。
-```
-
-**出错时输出（归档已存在）**
-
-```
-## 归档失败
-
-**变更：** <change-name>
-**目标：** 从 `planningHome.changesDir`/YYYY-MM-DD-<name>/ 派生的归档路径
-
-目标归档目录已存在。
-
-**选项：**
-1. 重命名现有归档
-2. 若是重复则删除现有归档
-3. 等到不同日期再归档
-```
-
 **护栏**
 - 若未提供变更选择，始终提示
 - 使用产出物图（openspec-cn status --json）检查完成情况
 - 不要因警告阻止归档 - 仅告知并确认
-- 移动到归档时保留 .openspec.yaml（随目录一起移动）
-- 展示清晰的发生了什么汇总
-- 若请求同步，使用 Skill tool 调用 `openspec-sync-specs`（代理驱动）
-- 若存在 delta specs，始终运行同步评估并在提示前展示合并汇总
+- spec 同步由 `openspec-cn archive` 自动处理，无需手动合并
+- `--skip-specs` 仅用于基础设施/工具/文档等无 spec 变更

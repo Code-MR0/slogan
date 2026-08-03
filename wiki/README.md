@@ -13,3 +13,6 @@
 - [domain.md](agents/domain.md) — Single-context 布局说明 (CONTEXT.md + docs/adr/)
 - [issue-tracker.md](agents/issue-tracker.md) — GitHub Issues 操作规范
 - [triage-labels.md](agents/triage-labels.md) — Issue 分类标签定义
+
+### 根目录文档
+- [commands-and-scenarios.md](commands-and-scenarios.md) — 命令清单与常见使用场景流程

@@ -25,6 +25,34 @@
 | [patterns.md](.claude/rules/patterns.md) | 项目设计模式 |
 | [performance.md](.claude/rules/performance.md) | 性能规范 |
 
+## 技能索引
+
+所有技能位于 `.claude/skills/`：
+
+| 名称 | 类型 | 用途 |
+|------|------|------|
+| `ask-matt` | 路由 | 技能路由器：不知道该用哪个 skill 时向它求助 |
+| `domain-modeling` | 方法论 | 领域建模：构建统一语言、记录架构决策 |
+| `grill-me` | 追问 | 想法追问，逐层深入 |
+| `grill-with-docs` | 追问+文档 | 追问同时构建领域模型和 ADR |
+| `improve-codebase-architecture` | 架构 | 扫描模块深化机会，生成 HTML 报告 |
+| `tdd-workflow` | 编码 | TDD 流程：RED → GREEN → REFACTOR |
+| `caveman` | 沟通 | 精简沟通模式 |
+| `diagnose` | 调试 | 严格诊断循环 |
+| `to-prd` | 文档 | 对话转 PRD |
+| `todolist-management` | 追踪 | 进度追踪与中断恢复 |
+| `architecture-gate` | 架构 | 架构一致性三问检查 |
+| `security-review` | 安全 | 提交前安全检查清单 |
+| `verification-loop` | 验证 | 6 阶段验证闭环 |
+| `strategic-compact` | 优化 | 上下文策略压缩 |
+| `search-first` | 研究 | 研究优先于编码 |
+| `coding-standards` | 规范 | 编码规范参考 |
+| `backend-patterns` / `frontend-patterns` | 规范 | 后端/前端开发模式 |
+| `database-migrations` / `postgres-patterns` | 规范 | 数据库迁移/PostgreSQL 模式 |
+| `e2e-testing` | 测试 | 端到端自动化测试 |
+
+gstack 技能（50+ 个）位于 `.claude/skills/gstack/`，使用场景详见 `wiki/commands-and-scenarios.md`。
+
 ## 项目骨架
 
 | 目录 | 用途 | 详细说明 |

@@ -62,7 +62,8 @@ gstack 技能（50+ 个）位于 `.claude/skills/gstack/`，使用场景详见 `
 | `.claude/` | AI 工作流核心 | 本目录 |
 | `openspec/` | 规范驱动框架 | `openspec/config.yaml` |
 | `wiki/` | 项目知识库 | `wiki/README.md` |
-| `agent/` | AI 代理角色定义 | `agent/` |
 | `requirement/` | 需求文档 | `requirement/` |
 | `reference/` | 参考实现与素材 | `reference/` |
 | `mcp/` | 外部工具配置 | `mcp/README.md` |
+
+> 根目录的 `MAIN.md`、`AGENTS.md` 使用全大写命名，这是 create-vibe-app 骨架的标准约定，用于在视觉上与项目内 kebab-case 文件形成目录级区分。

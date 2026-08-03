@@ -39,8 +39,7 @@ slogan/
 │   ├── backend/           # Spring Boot (Java/Maven)
 │   └── frontend/          # Vue 2 前端
 │
-├── wiki/                  # 项目知识库（架构规格 + DDL + Agent 配置）
-├── agent/                 # AI 代理角色定义（5 个角色文件）
+├── wiki/                  # 项目知识库（架构规格 + DDL）
 ├── requirement/           # 需求文档与规范（原始需求材料）
 ├── reference/             # 参考实现与测试素材
 └── mcp/                   # MCP 外部工具配置
@@ -51,7 +50,7 @@ slogan/
 - **requirement/** 放原始需求文档 → 经过 `/opsx:propose` 变成 **openspec/changes/** 下的结构化提案
 - **openspec/specs/** 是"系统现在长什么样"的唯一事实来源，通过 `/opsx:archive` 增量更新
 - **wiki/** 放架构设计、DDL 等长期知识，不随单次变更而频繁变化
-- **agent/** 定义 AI 角色的职责边界，供 `.claude/rules/agents.md` 引用
+- **.claude/rules/agents.md** 定义 AI Agent 角色及其与 9 层工作流的映射
 - **.claude/** 是唯一的运行层，里面的 rules 和 skills 驱动所有 AI 行为
 
 ## 技术栈

@@ -4,8 +4,7 @@
     "generatedAt": "2026-07-31T16:46:57.263Z"
   },
   "dependencies": {
-    "required": ["gstack", "superpowers"],
-    "optional": ["openspec"]
+    "required": ["gstack", "superpowers", "openspec"]
   },
   "workflow": {
     "version": "9-step-v1",

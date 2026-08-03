@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "generatedBy": "create-vibe-workflow@0.7.0",
+    "generatedAt": "2026-07-31T16:46:57.263Z"
+  },
+  "dependencies": {
+    "required": ["gstack", "superpowers"],
+    "optional": ["openspec"]
+  },
+  "workflow": {
+    "version": "9-step-v1",
+    "language": "zh-CN",
+    "projectType": "fullstack",
+    "installedDomains": ["workflow","frontend","backend","database","testing","advanced"],
+    "installedSkills": ["architecture-gate","backend-patterns","caveman","coding-standards","database-migrations","diagnose","e2e-testing","frontend-patterns","grill-me","grill-with-docs","improve-codebase-architecture","postgres-patterns","search-first","security-review","strategic-compact","tdd-workflow","to-prd","todolist-management","verification-loop"]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/check-deps.mjs"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/post-commit-check.js"
+          }
+        ]
+      }
+    ]
+  }
+}

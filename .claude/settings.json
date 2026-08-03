@@ -21,17 +21,39 @@
           {
             "type": "command",
             "command": "node .claude/hooks/check-deps.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/session-init.mjs"
           }
         ]
       }
     ],
     "PostToolUse": [
       {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/code-edit-guard.mjs"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/code-edit-guard.mjs"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/post-commit-check.js"
+            "command": "node .claude/hooks/pre-commit-guard.mjs"
           }
         ]
       }

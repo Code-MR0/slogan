@@ -1,94 +1,153 @@
 ---
 paths:
-  - "**/*.ts"
-  - "**/*.tsx"
-  - "**/*.js"
-  - "**/*.jsx"
+  - "**/*.java"
+  - "**/*.xml"
+  - "**/*.yml"
+  - "**/*.vue"
 ---
 
-# 性能优化规则
+# 性能规范（Performance）
 
-> 本文件定义了模型选择、上下文管理和构建调优策略。
+> 针对本项目 Spring Boot + Vue 2 + MySQL 技术栈的性能优化指南。
 
-## 模型选择策略
+## 数据库查询优化
 
-根据任务类型选择最合适的模型，平衡性能和成本。
+### 索引策略
 
-| 模型 | 适用场景 | 成本效益 |
-|------|----------|----------|
-| **Haiku 4.5** | 90% Sonnet 能力，3 倍成本节省 | 高频轻量任务的首选 |
-| **Sonnet 4.6** | 最佳编码模型 | 主要开发工作、复杂编码 |
-| **Opus 4.5** | 最深推理能力 | 复杂架构决策、研究分析 |
+- 所有实体表的主键使用 `BIGINT AUTO_INCREMENT`
+- 外键关联字段（如 `tbl_field.table_design_id`、`api_message_field.api_design_id`）必须建索引
+- 状态字段（`status`）频繁用于筛选，需建普通索引
+- 编号/编码字段（`table_code`、`data_item_code`）需建唯一索引
 
-### 推荐分配
-
-```
-轻量 Agent（频繁调用） → Haiku 4.5
-  - 代码审查
-  - 简单重构
-  - 测试生成
-
-主要开发工作 → Sonnet 4.6
-  - 功能实现
-  - Bug 修复
-  - 多文件修改
-
-深度推理 → Opus 4.5
-  - 架构决策
-  - 复杂问题排查
-  - 安全审计
+```sql
+-- ✅ 典型索引配置
+CREATE TABLE tbl_design (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    table_code VARCHAR(100) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    system_id VARCHAR(50),
+    UNIQUE KEY uk_table_code (table_code),
+    KEY idx_status (status),
+    KEY idx_system_id (system_id)
+);
 ```
 
-## 上下文窗口管理
+### 查询原则
 
-上下文窗口的最后 20% 区域执行效率显著下降。以下操作应**避免**在最后 20% 区域执行：
+```java
+// ✅ 使用 LambdaQueryWrapper 条件查询 + 分页
+IPage<TblDesign> page = designMapper.selectPage(
+    new Page<>(pageNum, pageSize),
+    new LambdaQueryWrapper<TblDesign>()
+        .eq(TblDesign::getStatus, "PUBLISHED")
+        .orderByDesc(TblDesign::getUpdatedAt)
+);
 
-- ❌ 大规模重构（跨多个文件）
-- ❌ 涉及多文件的功能实现
-- ❌ 复杂交互的 Debug
+// ❌ 避免 SELECT * 然后内存过滤
+List<TblDesign> all = designMapper.selectList(null);
+all.stream().filter(d -> "PUBLISHED".equals(d.getStatus())).collect(toList());
 
-以下操作对上下文位置**不敏感**，可在任意位置执行：
+// ❌ 避免 N+1 查询
+for (TblDesign design : designs) {
+    List<TblField> fields = fieldMapper.selectList(
+        new LambdaQueryWrapper<TblField>()
+            .eq(TblField::getTableDesignId, design.getId()));  // 每条记录一次查询
+}
 
-- ✅ 单文件编辑
-- ✅ 独立工具函数创建
-- ✅ 文档更新
-- ✅ 简单 Bug 修复
+// ✅ 批量查询或 JOIN
+List<Long> designIds = designs.stream().map(TblDesign::getId).collect(toList());
+List<TblField> allFields = fieldMapper.selectList(
+    new LambdaQueryWrapper<TblField>()
+        .in(TblField::getTableDesignId, designIds));
+```
 
-### 最佳实践
+## MyBatis-Plus 分页
 
-- **分段提交**: 大任务拆分为多个小段，每段独立提交
-- **关键操作前置**: 需要全上下文感知的操作优先在对话早期完成
-- **适时重启**: 如果上下文已满且还有复杂任务，保存进度后开启新对话
+所有列表接口必须使用分页：
 
-## 扩展思考 + Plan 模式
+```java
+// 配置分页插件（已在 MyBatisPlusConfig 中注册）
+@Bean
+public MybatisPlusInterceptor mybatisPlusInterceptor() {
+    MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+    interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+    return interceptor;
+}
 
-扩展思考（Extended Thinking）默认启用，保留最多 31,999 个 token 用于内部推理。
+// Service 中使用
+public IPage<TblDesign> listDesigns(int pageNum, int pageSize, String keyword) {
+    Page<TblDesign> page = new Page<>(pageNum, pageSize);
+    LambdaQueryWrapper<TblDesign> wrapper = new LambdaQueryWrapper<>();
+    if (StringUtils.hasText(keyword)) {
+        wrapper.like(TblDesign::getTableCnName, keyword)
+               .or()
+               .like(TblDesign::getTableEnName, keyword);
+    }
+    return baseMapper.selectPage(page, wrapper);
+}
+```
 
-### 控制方式
+## Excel 处理
 
-| 操作 | 快捷键 |
-|------|--------|
-| 开启/关闭 | Option+T (macOS) / Alt+T (Windows/Linux) |
-| 配置文件 | `~/.claude/settings.json` 中的 `alwaysThinkingEnabled` |
-| 预算上限 | 环境变量 `MAX_THINKING_TOKENS` |
+- **导入**：EasyExcel 流式 SAX 解析，支持大数据量；使用 `@Async` 异步处理，避免阻塞请求
+- **导出**：Apache POI `XSSFWorkbook`，构建完一次性写入 `HttpServletResponse`
+- 导入导出不做全量内存加载
 
-### 适用场景
+## 异步处理
 
-对于复杂任务，结合 Plan 模式获得最佳效果：
+耗时的导入操作使用 `@Async`：
 
-1. 确保扩展思考已启用（默认开启）
-2. 启用 Plan 模式进行结构化规划
-3. 多轮 Critique 确保充分分析
-4. 使用子 Agent 分工获取多角度视角
+```java
+@Async
+public CompletableFuture<Void> asyncImport(MultipartFile file) {
+    // EasyExcel 流式读取 + 逐行处理
+    EasyExcel.read(file.getInputStream(), StdDataItem.class, new DataItemListener()).sheet().doRead();
+    return CompletableFuture.completedFuture(null);
+}
+```
 
-## 构建调优
+> 需在 `SloganApplication` 或配置类上添加 `@EnableAsync`。
 
-如果构建失败，按以下流程排查：
+## 前端性能
+
+### Table 虚拟滚动
+
+Element UI 的 `el-table` 在数据量超过 500 行时可能卡顿。建议：
+- 列表页使用服务端分页（`el-pagination`）
+- 树形数据如果节点较多，使用懒加载（`el-tree` 的 `lazy` 模式）
+
+### 组件懒加载
+
+所有页面组件已使用动态 `import()` 实现按路由拆分：
+
+```javascript
+// ✅ 懒加载
+{ path: 'tables', component: () => import('@/views/TableList.vue') }
+
+// ❌ 同步导入
+import TableList from '@/views/TableList.vue';
+```
+
+## 构建与构建失败排查
+
+### Maven 构建
+
+```bash
+# 后端
+cd code/backend
+mvn clean package -DskipTests
+
+# 前端
+cd code/frontend
+npm run build
+```
+
+### 构建失败排查流程
 
 ```
 构建失败
   ↓
-① 分析错误信息
+① 分析错误信息（Maven 输出 / npm 输出）
   ↓
 ② 定位出错文件/模块
   ↓
@@ -99,10 +158,29 @@ paths:
 ⑤ 重复直至通过
 ```
 
+### 常见问题
+
+| 现象 | 可能原因 | 解决 |
+|------|---------|------|
+| Maven 编译失败 | JDK 版本不匹配（需要 Java 8） | `java -version` 确认版本 |
+| Maven 依赖冲突 | `pom.xml` 中重复或冲突的依赖 | `mvn dependency:tree` 排查 |
+| npm install 失败 | Node 版本不兼容 | 使用 Node 14+ (`nvm use 14`) |
+| 前端构建 OOM | `node_modules` 膨胀 | `rm -rf node_modules && npm install` |
+| Lombok 注解不生效 | IDE 未安装 Lombok 插件 | IDEA: Preferences → Plugins → Lombok |
+
 ### 如果构建反复失败
 
-1. 使用 **build-error-resolver** agent 专项排查
-2. 检查依赖版本是否兼容
-3. 检查 TypeScript 配置（`tsconfig.json`）是否正确
-4. 清除缓存后重试（`rm -rf node_modules/.cache`、`rm -rf dist/`）
-5. 逐文件排查增量编译报错
+1. 清除缓存：`mvn clean`、`rm -rf node_modules/.cache`
+2. 检查 `application.yml` 中的数据库连接配置
+3. 确保数据库已运行且 DDL 已执行（`wiki/reference/ddl/` 下的 SQL 脚本）
+4. 逐模块排查：先确认 Mapper 测试通过，再 Service，最后 Controller
+
+## JVM 调优
+
+```bash
+# 生产部署建议
+java -jar slogan.jar \
+  -Xms512m -Xmx1024m \
+  -XX:+UseG1GC \
+  -Dspring.profiles.active=prod
+```

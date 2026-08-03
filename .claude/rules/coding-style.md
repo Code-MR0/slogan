@@ -1,156 +1,324 @@
 ---
 paths:
-  - "**/*.ts"
-  - "**/*.tsx"
+  - "**/*.java"
+  - "**/*.vue"
   - "**/*.js"
-  - "**/*.jsx"
+  - "**/*.xml"
+  - "**/*.sql"
 ---
-# TypeScript / JavaScript 编码规范
 
-> 本文件是项目的代码风格规范。所有生成的代码都应遵循这些规则。
+# Java / Vue 编码规范
 
-## 类型系统
+> 本文件基于项目实际代码总结。所有代码都应遵循这些规则。
 
-### 公共 API
-- 导出函数、共享工具类、公共类方法必须添加参数和返回类型
-- 局部变量让 TypeScript 自动推断
-- 重复的内联对象形状应提取为命名类型或接口
+## Java 编码规范
 
-```typescript
-// ❌ 导出函数没有显式类型
-export function formatUser(user) {
-  return `${user.firstName} ${user.lastName}`
-}
+### 包结构
 
-// ✅ 显式类型
-interface User { firstName: string; lastName: string }
-export function formatUser(user: User): string {
-  return `${user.firstName} ${user.lastName}`
-}
+按技术层分包，各层内按业务模块分子包：
+
+```
+com.ccb.slogan/
+  SloganApplication.java        # Spring Boot 入口
+  common/                       # Result, BusinessException, GlobalExceptionHandler
+  config/                       # @Configuration: Security, CORS, MyBatis-Plus, Knife4j, WebMvc
+  controller/                   # REST 控制器
+  dto/                          # XxxRequest / XxxResponse
+  entity/                       # MyBatis-Plus 实体 (implements Serializable)
+  mapper/                       # Mapper 接口 (extends BaseMapper)
+  security/                     # JWT: TokenProvider, AuthenticationFilter, UserDetailsService
+  service/                      # Service 接口 (extends IService)
+  service/impl/                 # Service 实现 (extends ServiceImpl, implements Interface)
 ```
 
-### Interface vs Type
-- 可能需要扩展或实现的对象形状 → 用 `interface`
-- 联合、交叉、元组、映射类型 → 用 `type`
-- 优先用字符串字面量联合代替 `enum`（除非需要互操作性）
-
-### 禁止 `any`
-- 应用代码中避免使用 `any`
-- 外部/不可信输入用 `unknown`，然后安全收窄
-- 依赖调用者决定类型的场景用泛型
-
-```typescript
-// ❌ any 破坏了类型安全
-function getErrorMessage(error: any) { return error.message }
-
-// ✅ unknown 强制安全收窄
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message
-  return 'Unexpected error'
-}
-```
-
-## 不可变性
-
-使用展开运算符进行不可变更新：
-
-```typescript
-// ❌ 直接修改（Mutation）
-function updateUser(user: User, name: string): User {
-  user.name = name
-  return user
-}
-
-// ✅ 不可变更新
-function updateUser(user: Readonly<User>, name: string): User {
-  return { ...user, name }
-}
-```
-
-## 错误处理
-
-使用 async/await + try-catch + 安全的错误收窄：
-
-```typescript
-async function loadUser(userId: string): Promise<User> {
-  try {
-    return await riskyOperation(userId)
-  } catch (error: unknown) {
-    logger.error('操作失败', error)
-    throw new Error(getErrorMessage(error))
-  }
-}
-```
-
-> **业务层统一错误类（AppError / NotFoundError / ValidationError）及使用示例见 `.claude/rules/patterns.md` § 错误处理统一模式**
-> 本节专注底层错误收窄技巧，patterns.md 定义上层错误分类体系。
-
-## 输入校验
-
-使用 Zod 做 schema 驱动的校验，并从 schema 推断类型：
-
-```typescript
-import { z } from 'zod'
-
-const userSchema = z.object({
-  email: z.string().email(),
-  age: z.number().int().min(0).max(150)
-})
-
-type UserInput = z.infer<typeof userSchema>
-const validated: UserInput = userSchema.parse(input)
-```
-
-## 命名规范
+### 命名规范
 
 | 类别 | 规范 | 示例 |
 |------|------|------|
-| 文件名 | kebab-case | `user-service.ts` |
-| 变量/函数 | camelCase | `getUserById` |
-| 类/接口/类型 | PascalCase | `UserService` |
-| 常量 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
-| 枚举值 | UPPER_SNAKE_CASE | `Role.ADMIN` |
-| Boolean 前缀 | is/has/can/should | `isActive`, `hasPermission` |
+| 类/接口 | PascalCase | `TblDesignService`, `ApiDesignController` |
+| 方法/变量 | camelCase | `createDesign`, `tableCode`, `maxSortOrder` |
+| 常量 | UPPER_SNAKE_CASE | `TOKEN_PREFIX` |
+| 包名 | 全小写 | `com.ccb.slogan.service.impl` |
+| Entity | 名词，与表名对应 | `TblDesign` → `tbl_design`, `SysUser` → `sys_user` |
+| Service 接口 | `{Entity}Service` | `TblDesignService` |
+| Service 实现 | `{Entity}ServiceImpl` | `TblDesignServiceImpl` |
+| Controller | `{Entity}Controller` | `SysUserController` |
+| Mapper | `{Entity}Mapper` | `TblDesignMapper` |
+| DTO 输入 | `{Entity}{Action}Request` | `TableDesignRequest`, `LoginRequest` |
+| DTO 输出 | `{Entity}Response` | `LoginResponse` |
+| Boolean 变量 | is/has/can/should 前缀 | `isActive`, `hasPermission` |
 
-## 文件组织
+### Lombok 使用
 
+使用 Lombok 减少样板代码，但不滥用：
+
+```java
+// ✅ Entity: @Getter @Setter（显式控制）
+@Getter
+@Setter
+@TableName("tbl_design")
+public class TblDesign implements Serializable { ... }
+
+// ✅ Entity: @Data（简洁等价，允许）
+@Data
+@TableName("api_design")
+public class ApiDesign implements Serializable { ... }
+
+// ✅ Service: 标准组合
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign>
+        implements TblDesignService { ... }
+
+// ✅ DTO: @Data
+@Data
+public class TableDesignRequest { ... }
+
+// ❌ 避免在实体上同时使用 @Data 和 @EqualsAndHashCode(callSuper = true)
+//    会导致继承场景下的 equals/hashCode 问题
 ```
-src/
-├── modules/
-│   └── {module-name}/
-│       ├── {module}.module.ts     # 模块入口
-│       ├── {module}.controller.ts # 路由处理
-│       ├── {module}.service.ts    # 业务逻辑
-│       ├── {module}.schema.ts     # Zod 校验
-│       ├── dto/                   # 数据传输对象
-│       └── entities/              # 实体定义
-├── shared/                        # 跨模块共享代码
-│   ├── utils/
-│   ├── types/
-│   └── constants/
-└── config/                        # 配置
-```
 
-## 日志
+### 依赖注入
 
-- **禁止**在生产代码中使用 `console.log`
-- 使用结构化日志库（如 winston / pino）
-- 日志级别：error > warn > info > debug
+**全部使用构造器注入**：
 
-## 注释规范
-
-```typescript
-/**
- * 根据用户 ID 获取用户信息。
- *
- * @param userId - 用户唯一标识符
- * @returns 用户对象，不存在时返回 null
- * @throws {ValidationError} 当 userId 格式无效时抛出
- */
-async function getUserById(userId: string): Promise<User | null> {
-  // ...
+```java
+// ✅ Lombok @RequiredArgsConstructor 自动生成构造器
+@RequiredArgsConstructor
+public class TblDesignController {
+    private final TblDesignService tblDesignService;
+    private final TblFieldMapper tblFieldMapper;
 }
 
-// TODO(victor): 这里的缓存策略需要优化 — 后续改为 Redis
-const CACHE_TTL = 3600;
+// ❌ 字段注入
+@Autowired
+private TblDesignService service;
 ```
+
+### MyBatis-Plus 查询
+
+优先使用 `LambdaQueryWrapper` 进行类型安全查询：
+
+```java
+// ✅ 类型安全
+List<TblDesign> list = designMapper.selectList(
+    new LambdaQueryWrapper<TblDesign>()
+        .eq(TblDesign::getStatus, "DRAFT")
+        .eq(TblDesign::getSystemId, UserContextHolder.getSystemId())
+        .orderByDesc(TblDesign::getCreatedAt)
+);
+
+// ✅ 分页
+Page<TblDesign> page = new Page<>(pageNum, pageSize);
+IPage<TblDesign> result = designMapper.selectPage(page, queryWrapper);
+
+// ❌ 避免字符串字段名（重构不安全）
+new QueryWrapper<TblDesign>().eq("status", "DRAFT")
+```
+
+### 事务管理
+
+**所有写操作必须加 `@Transactional`**：
+
+```java
+@Override
+@Transactional
+public TblDesign createDesign(TableDesignRequest request) {
+    // ...
+}
+
+@Override
+@Transactional
+public void approveReview(Long id, String comment) {
+    // ...
+}
+```
+
+### 多租户隔离
+
+通过 `UserContextHolder` ThreadLocal 获取当前用户上下文：
+
+```java
+// 设置上下文（由 JwtAuthenticationFilter 自动完成）
+UserContextHolder.setUserId(userId);
+UserContextHolder.setSystemId(systemId);
+UserContextHolder.setCurrentRole(role);
+
+// 读取上下文
+Long userId = UserContextHolder.getUserId();
+String systemId = UserContextHolder.getSystemId();
+
+// 确保清理（Filter 的 finally 块中）
+UserContextHolder.clear();
+```
+
+> MyBatis-Plus TenantLineHandler 自动为 `tbl_design` 和 `api_design` 表注入 `WHERE system_id = ?`。
+> `std_data_item` 和 `std_code_value` 是全局可见的，不走租户过滤。
+
+### 日志
+
+```java
+@Slf4j  // Lombok 生成 log 对象
+public class XxxService {
+    // 信息日志
+    log.info("表设计创建成功, id={}", design.getId());
+
+    // 警告（业务异常）
+    log.warn("业务异常: {}", e.getMessage());
+
+    // 错误（系统异常）
+    log.error("系统异常", e);
+}
+```
+
+- **禁止**使用 `System.out.println`
+- 日志级别：error > warn > info > debug
+- 错误消息不泄露密码、token 等敏感数据
+
+---
+
+## Vue 前端编码规范
+
+### 组件结构
+
+所有组件使用 Vue 2 Options API：
+
+```vue
+<template>
+  <div class="component-name">
+    <!-- Element UI 组件 -->
+  </div>
+</template>
+
+<script>
+import request from '@/utils/request';
+
+export default {
+  name: 'ComponentName',       // PascalCase
+  props: { ... },              // 声明传入属性
+  data() { return { ... } },   // 响应式数据
+  computed: { ... },           // 计算属性
+  watch: { ... },              // 侦听器
+  created() { ... },           // 初始化
+  methods: { ... }             // 方法
+};
+</script>
+
+<style scoped>
+/* 组件样式 */
+</style>
+```
+
+### 命名规范
+
+| 类别 | 规范 | 示例 |
+|------|------|------|
+| 组件 name | PascalCase | `name: 'ApiList'` |
+| 组件文件 | PascalCase | `ApiList.vue`, `VersionHistory.vue` |
+| JS 文件 | kebab-case | `request.js` |
+| Router name | PascalCase | `name: 'ApiEdit'` |
+| Route path | kebab-case | `/apis/:id/edit` |
+| 变量/方法 | camelCase | `fetchList`, `handleSave` |
+| CSS class | kebab-case | `.message-tree-container` |
+
+### API 调用
+
+**统一使用 `request` 工具模块**：
+
+```javascript
+// ✅ 导入 request
+import request from '@/utils/request';
+
+// GET 请求
+const res = await request.get('/tables', { params: { keyword: this.keyword } });
+
+// POST 请求
+const res = await request.post('/tables', formData);
+
+// ❌ 不要使用 this.$http（未注册为全局属性）
+this.$http.get('/api/apis');  // 会报错！
+```
+
+> **已知问题**：`ApiList.vue`、`ApiEdit.vue`、`MessageDesigner.vue`、`VersionHistory.vue` 中使用了未注册的 `this.$http`，需要改为 `import request` 方式。
+
+### 状态管理 (Vuex)
+
+Store 是单文件，无 modules。直接 commit mutations：
+
+```javascript
+// 直接 commit — 不使用 actions
+this.$store.commit('SET_TOKEN', token);
+this.$store.commit('SET_USER', user);
+
+// 读取
+this.$store.state.token
+this.$store.getters.isLoggedIn
+```
+
+### Element UI 使用
+
+```vue
+<!-- 表格 -->
+<el-table :data="list" v-loading="loading" border stripe>
+  <el-table-column prop="name" label="名称" />
+  <el-table-column label="操作">
+    <template slot-scope="{ row }">
+      <el-button type="text" @click="handleEdit(row)">编辑</el-button>
+    </template>
+  </el-table-column>
+</el-table>
+
+<!-- 表单验证 -->
+<el-form ref="form" :model="form" :rules="rules">
+  <el-form-item label="名称" prop="name">
+    <el-input v-model="form.name" />
+  </el-form-item>
+</el-form>
+```
+
+反馈组件：
+- `this.$message.success('保存成功')` — toast
+- `this.$message.error('保存失败')` — 错误 toast
+- `this.$confirm('确定删除？', '提示', { type: 'warning' })` — 确认弹窗
+- `v-loading` 指令 — 表格/区域加载态
+
+### 认证与 JWT
+
+- Token 存储在 `localStorage`，通过 Axios 请求拦截器自动注入 `Authorization: Bearer <token>` 头
+- 401 时自动清除 token 并跳转登录页
+- 角色通过 Vuex getter 判断：`this.$store.getters.canAdmin`、`this.$store.getters.canDesign`
+
+### Router 定义
+
+```javascript
+// code/frontend/src/router/index.js
+const routes = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '登录', noAuth: true }
+  },
+  {
+    path: '/',
+    component: MainLayout,
+    redirect: '/home',
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: 'tables',
+        name: 'TableList',
+        component: () => import('@/views/TableList.vue'),
+        meta: { title: '表设计' }
+      }
+    ]
+  }
+];
+```
+
+规则：
+- History 模式（无 `#`），base `/`
+- 所有页面组件使用动态 `import()` 懒加载
+- 需要登录的路由加 `meta: { requiresAuth: true }`
+- 导航守卫检查 `localStorage` 中是否有 token

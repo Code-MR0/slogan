@@ -33,7 +33,7 @@ feat(user): 添加用户注册接口
 
 - 支持 email + 用户名两种注册方式
 - 注册后自动发送验证邮件
-- 包含 Zod schema 校验
+- 包含 Spring Validation 校验
 
 # ❌ 不好的提交信息
 fix: 修了个bug
@@ -54,7 +54,7 @@ fix: 修了个bug
 ### 典型 commit 序列 — 后端模块
 
 ```
-feat: 添加{模块}Zod schema          # 共享校验层
+feat: 添加{模块}请求校验         # 共享校验层
 feat: 实现 {Module}Service           # 业务逻辑层
 test: 添加 {Module}Service 单元测试   # 测试覆盖
 feat: 实现 {Module}Controller        # API 控制器

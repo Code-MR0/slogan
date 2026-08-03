@@ -16,6 +16,26 @@
 | refactor-cleaner | 死代码清理 | 代码维护、优化 |
 | doc-updater | 文档更新 | 同步文档变更 |
 
+## Agent 与 9 层工作流映射
+
+本文件中的 Agent 与 `.claude/rules/development-workflow.md` 定义的 9 层架构的对应关系：
+
+| Agent | 对应工作流层级 | 与 skill 的关系 |
+|-------|---------------|-----------------|
+| planner | 层5（计划拆分） | 配合 `superpowers writing-plans`，将设计拆分为可执行任务 |
+| architect | 层4（方案设计） | 配合 `superpowers brainstorming`，做技术选型和架构决策 |
+| tdd-guide | 层6（编码测试） | 配合 `superpowers test-driven-development`，指导 RED→GREEN→REFACTOR |
+| code-reviewer | 层8（审查安全） | 配合 `gstack /review`，检查代码质量和结构问题 |
+| security-reviewer | 层8（审查安全） | 配合 `gstack /cso`，检查安全漏洞 |
+| build-error-resolver | 层6（编码测试） | 编译/构建失败时介入，不打断 TDD 流程 |
+| e2e-runner | 层7（浏览器验证） | 配合 `gstack /qa`，验证关键用户流程 |
+| refactor-cleaner | 层6（编码测试） | REFACTOR 阶段的补充，清理死代码 |
+| doc-updater | 层5/层9（计划/归档） | 配合 `grill-with-docs`，同步文档变更 |
+
+> **关键约束：Agent 的自动触发不得打断 9 层工作流的阶段顺序。**
+> 即：如果当前处于层4（方案设计），即使代码刚写完（触发 code-reviewer 的条件），
+> 也应等到层6编码完成、进入层8审查阶段后再触发。阶段推进由 todolist.md 控制。
+
 ## 即时使用规则
 
 无需用户额外提示，以下场景自动触发：
@@ -23,6 +43,8 @@
 2. **代码刚写完/修改后** → 使用 **code-reviewer** agent
 3. **Bug 修复或新功能** → 使用 **tdd-guide** agent
 4. **架构决策** → 使用 **architect** agent
+
+> 以上自动触发必须在当前工作流层级允许时才能执行。具体层级约束见上方映射表。
 
 ## 并行任务执行
 

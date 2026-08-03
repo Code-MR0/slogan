@@ -263,3 +263,21 @@ systematic-debugging  /browse + /qa          architecture-gate    caveman（精�
 | 发现项目特有模式 | `memory/dev-notes.md` |
 | 用户确认"功能正确了" | `.claude/skills/{project}-{topic}/SKILL.md` |
 | 技术决策变更 | `memory/MEMORY.md` |
+
+> 记忆系统的详细读写规则见 `.claude/rules/memory.md`
+
+## 相关规则文件
+
+本文件定义了开发流程的主干。以下规则文件对特定领域做了详细补充，应在对应阶段参考：
+
+| 规则文件 | 关联层级 | 内容 |
+|----------|----------|------|
+| [agents.md](agents.md) | 层6（编码测试） | Agent 编排：可用 Agent 列表、自动触发规则、并行执行策略 |
+| [git-workflow.md](git-workflow.md) | 层6/层9（编码/发布） | Commit 格式、粒度规范、分支策略、PR 工作流 |
+| [coding-style.md](coding-style.md) | 层6（编码测试） | 编码风格规范 |
+| [testing.md](testing.md) | 层6（编码测试） | 测试规范与覆盖率要求 |
+| [security.md](security.md) | 层8（审查安全） | OWASP Top 10、密钥管理、安全审查清单 |
+| [memory.md](memory.md) | 全部层级 | 记忆系统读写规则、索引维护、写入前置检查 |
+| [hooks.md](hooks.md) | 全部层级 | 自动化钩子（会话启动、提交前检查等） |
+| [patterns.md](patterns.md) | 层4/层6（设计/编码） | 项目设计模式 |
+| [performance.md](performance.md) | 层6/层8（编码/审查） | 性能规范 |

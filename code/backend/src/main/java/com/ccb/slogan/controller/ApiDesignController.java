@@ -156,14 +156,29 @@ public class ApiDesignController {
     @ApiOperation("版本列表")
     @GetMapping("/{id}/versions")
     public Result<List<ApiDesignVersion>> getVersions(@PathVariable Long id) {
-        return Result.success(((com.ccb.slogan.service.impl.ApiDesignServiceImpl) apiDesignService).getVersions(id));
+        return Result.success(apiDesignService.getVersions(id));
     }
 
     @ApiOperation("版本详情")
     @GetMapping("/{id}/versions/{versionId}")
     public Result<ApiDesignVersion> getVersionDetail(@PathVariable Long id,
                                                        @PathVariable Long versionId) {
-        return Result.success(((com.ccb.slogan.service.impl.ApiDesignServiceImpl) apiDesignService).getVersionDetail(versionId));
+        return Result.success(apiDesignService.getVersionDetail(versionId));
+    }
+
+    @ApiOperation("版本对比")
+    @GetMapping("/{id}/versions/diff")
+    public Result<Map<String, Object>> diffVersions(@PathVariable Long id,
+                                                      @RequestParam Long v1,
+                                                      @RequestParam Long v2) {
+        return Result.success(apiDesignService.diffVersions(id, v1, v2));
+    }
+
+    @ApiOperation("版本回滚")
+    @PostMapping("/{id}/versions/{versionId}/rollback")
+    public Result<ApiDesign> rollback(@PathVariable Long id,
+                                       @PathVariable Long versionId) {
+        return Result.success(apiDesignService.rollbackToVersion(id, versionId));
     }
 
     // ==================== 导出 ====================

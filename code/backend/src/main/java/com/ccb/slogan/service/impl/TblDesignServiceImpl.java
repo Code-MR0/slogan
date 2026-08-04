@@ -44,6 +44,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "TABLE", operationType = "创建")
     public TblDesign createDesign(TableDesignRequest request) {
         // 检查库表编号唯一性
         Long count = baseMapper.selectCount(
@@ -78,6 +79,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "TABLE", operationType = "编辑")
     public TblDesign updateDesign(Long id, TableDesignUpdateRequest request) {
         TblDesign design = baseMapper.selectById(id);
         if (design == null) {
@@ -272,6 +274,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "TABLE", operationType = "提交审核")
     public TblDesign submitForReview(Long designId) {
         TblDesign design = baseMapper.selectById(designId);
         if (design == null) {
@@ -422,6 +425,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
     // ==================== Excel 导出 ====================
 
     @Override
+    @com.ccb.slogan.annotation.OperationLog(targetType = "TABLE", operationType = "导出")
     public void exportToExcel(Long id, HttpServletResponse response) throws IOException {
         TblDesign design = baseMapper.selectById(id);
         if (design == null) {

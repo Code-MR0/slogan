@@ -32,6 +32,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "创建")
     public ApiDesign createDesign(ApiDesignRequest request) {
         Long count = baseMapper.selectCount(
                 new LambdaQueryWrapper<ApiDesign>().eq(ApiDesign::getServiceCode, request.getServiceCode()));
@@ -65,6 +66,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "编辑")
     public ApiDesign updateDesign(Long id, ApiDesignUpdateRequest request) {
         ApiDesign design = baseMapper.selectById(id);
         if (design == null) {
@@ -393,6 +395,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "提交审核")
     public ApiDesign submitForReview(Long designId) {
         ApiDesign design = baseMapper.selectById(designId);
         if (design == null) throw new BusinessException("接口设计不存在");
@@ -416,6 +419,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "审核通过")
     public ApiDesign approveDesign(Long designId, String reviewComment) {
         ApiDesign design = baseMapper.selectById(designId);
         if (design == null) throw new BusinessException("接口设计不存在");
@@ -439,6 +443,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "审核驳回")
     public ApiDesign rejectDesign(Long designId, String reviewComment) {
         ApiDesign design = baseMapper.selectById(designId);
         if (design == null) throw new BusinessException("接口设计不存在");
@@ -571,6 +576,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     @Override
     @Transactional
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "回滚")
     public ApiDesign rollbackToVersion(Long designId, Long versionId) {
         ApiDesign design = baseMapper.selectById(designId);
         if (design == null) {
@@ -647,6 +653,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
     // ==================== Excel 导出 ====================
 
     @Override
+    @com.ccb.slogan.annotation.OperationLog(targetType = "API", operationType = "导出")
     public void exportToExcel(Long id, javax.servlet.http.HttpServletResponse response) throws java.io.IOException {
         ApiDesign design = baseMapper.selectById(id);
         if (design == null) {

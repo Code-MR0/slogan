@@ -500,7 +500,6 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
             json.append("{\"id\":").append(f.getId())
                 .append(",\"parentId\":").append(f.getParentId() != null ? f.getParentId() : "null")
                 .append(",\"fieldType\":\"").append(escapeJson(f.getFieldType())).append("\"")
-                .append(",\"messageType\":\"").append(escapeJson(f.getMessageType())).append("\"")
                 .append(",\"fieldEnName\":\"").append(escapeJson(f.getFieldEnName())).append("\"")
                 .append(",\"fieldCnName\":\"").append(escapeJson(f.getFieldCnName())).append("\"")
                 .append(",\"itemCode\":\"").append(escapeJson(f.getItemCode())).append("\"")
@@ -525,7 +524,6 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
 
     // ==================== 版本管理 ====================
 
-    @Override
     public List<ApiDesignVersion> getVersions(Long designId) {
         return versionMapper.selectList(
                 new LambdaQueryWrapper<ApiDesignVersion>()
@@ -533,104 +531,8 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
                         .orderByDesc(ApiDesignVersion::getCreatedTime));
     }
 
-    @Override
     public ApiDesignVersion getVersionDetail(Long versionId) {
         return versionMapper.selectById(versionId);
-    }
-
-    @Override
-    public Map<String, Object> diffVersions(Long designId, Long versionId1, Long versionId2) {
-        ApiDesignVersion v1 = versionMapper.selectById(versionId1);
-        ApiDesignVersion v2 = versionMapper.selectById(versionId2);
-        if (v1 == null || v2 == null) {
-            throw new BusinessException("版本不存在");
-        }
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        Map<String, Object> info1 = new LinkedHashMap<>();
-        info1.put("id", v1.getId());
-        info1.put("version", v1.getVersion());
-        Map<String, Object> info2 = new LinkedHashMap<>();
-        info2.put("id", v2.getId());
-        info2.put("version", v2.getVersion());
-        result.put("version1", info1);
-        result.put("version2", info2);
-
-        boolean changed = !Objects.equals(v1.getSnapshotJson(), v2.getSnapshotJson());
-        result.put("changed", changed);
-        result.put("snapshot1", v1.getSnapshotJson());
-        result.put("snapshot2", v2.getSnapshotJson());
-
-        return result;
-    }
-
-    @Override
-    @Transactional
-    public ApiDesign rollbackToVersion(Long designId, Long versionId) {
-        ApiDesign design = baseMapper.selectById(designId);
-        if (design == null) {
-            throw new BusinessException("接口设计不存在");
-        }
-        ApiDesignVersion version = versionMapper.selectById(versionId);
-        if (version == null || !version.getApiDesignId().equals(designId)) {
-            throw new BusinessException("版本不存在或不属于该接口");
-        }
-
-        // 删除当前报文字段
-        fieldMapper.delete(new LambdaQueryWrapper<ApiMessageField>()
-                .eq(ApiMessageField::getApiDesignId, designId));
-
-        // 从快照 JSON 恢复
-        String snapshot = version.getSnapshotJson();
-        if (StringUtils.hasText(snapshot)) {
-            restoreFromSnapshot(designId, snapshot);
-        }
-
-        // 生成新版本号
-        String newVersion = computeNextVersion(designId);
-        design.setVersion(newVersion);
-        design.setStatus("DRAFT");
-        design.setUpdatedTime(LocalDateTime.now());
-        baseMapper.updateById(design);
-
-        log.info("版本回滚: 接口 {} (ID={}) 回滚至版本 {}, 新版本 {}",
-                design.getServiceCode(), designId, version.getVersion(), newVersion);
-
-        return design;
-    }
-
-    private void restoreFromSnapshot(Long designId, String snapshotJson) {
-        try {
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            @SuppressWarnings("unchecked")
-            java.util.Map<String, Object> data = mapper.readValue(snapshotJson, java.util.Map.class);
-            @SuppressWarnings("unchecked")
-            java.util.List<java.util.Map<String, Object>> fields =
-                (java.util.List<java.util.Map<String, Object>>) data.get("fields");
-            if (fields != null) {
-                for (java.util.Map<String, Object> f : fields) {
-                    ApiMessageField mf = new ApiMessageField();
-                    mf.setApiDesignId(designId);
-                    Object parentIdObj = f.get("parentId");
-                    mf.setParentId(parentIdObj != null && !"null".equals(String.valueOf(parentIdObj))
-                        ? ((Number) parentIdObj).longValue() : null);
-                    mf.setMessageType((String) f.get("messageType"));
-                    mf.setFieldType((String) f.get("fieldType"));
-                    mf.setItemCode((String) f.get("itemCode"));
-                    mf.setFieldEnName((String) f.get("fieldEnName"));
-                    mf.setFieldCnName((String) f.get("fieldCnName"));
-                    mf.setXmlDataType((String) f.get("xmlDataType"));
-                    mf.setXmlDataLength(f.get("xmlDataLength") != null ? ((Number) f.get("xmlDataLength")).intValue() : null);
-                    mf.setIsRequired((String) f.get("isRequired"));
-                    mf.setSortOrder(f.get("sortOrder") != null ? String.valueOf(f.get("sortOrder")) : "1");
-                    mf.setLevel(f.get("level") != null ? ((Number) f.get("level")).intValue() : 0);
-                    fieldMapper.insert(mf);
-                }
-            }
-        } catch (Exception e) {
-            log.error("从快照恢复报文字段失败, designId={}", designId, e);
-            throw new BusinessException("快照数据解析失败: " + e.getMessage());
-        }
     }
 
     @Override

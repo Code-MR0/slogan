@@ -15,12 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ApiDesignServiceTest {
 
@@ -30,11 +28,10 @@ public class ApiDesignServiceTest {
     /**
      * 创建一个测试接口并返回其 ID。
      * 每个测试自己调用，不依赖跨测试的状态。
-     * 服务码附加纳秒时间戳，避免残留数据导致"服务码已存在"。
      */
     private Long createTestDesign(String code) {
         ApiDesignRequest req = new ApiDesignRequest();
-        req.setServiceCode(code + "_" + System.nanoTime());
+        req.setServiceCode(code);
         req.setServiceCnName("测试接口");
         req.setServiceEnName("TestApi");
         req.setServiceVersion("V1.0");
@@ -49,7 +46,7 @@ public class ApiDesignServiceTest {
     @Order(1)
     void shouldCreateDesignWithValidData() {
         ApiDesignRequest req = new ApiDesignRequest();
-        req.setServiceCode("TEST_CRUD_001_" + System.nanoTime());
+        req.setServiceCode("TEST_CRUD_001");
         req.setServiceCnName("CRUD测试");
         req.setServiceEnName("CrudTest");
         req.setServiceVersion("V1.0");
@@ -58,7 +55,7 @@ public class ApiDesignServiceTest {
 
         ApiDesign design = apiDesignService.createDesign(req);
         assertNotNull(design.getId());
-        assertEquals("TEST_CRUD_001", design.getServiceCode().substring(0, "TEST_CRUD_001".length()));
+        assertEquals("TEST_CRUD_001", design.getServiceCode());
         assertEquals("DRAFT", design.getStatus());
     }
 
@@ -374,119 +371,5 @@ public class ApiDesignServiceTest {
 
         assertThrows(com.ccb.slogan.common.BusinessException.class,
                 () -> apiDesignService.rejectDesign(id, ""));
-    }
-
-    // ==================== 版本管理 ====================
-
-    @Test
-    @Order(30)
-    void shouldListVersionsAfterApprove() {
-        Long id = createTestDesign("TEST_VER_001");
-
-        MessageFieldRequest f = new MessageFieldRequest();
-        f.setMessageType("REQUEST");
-        f.setFieldType("ARRAY");
-        f.setFieldEnName("F");
-        f.setFieldCnName("字段");
-        apiDesignService.addFields(id, Collections.singletonList(f));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "通过");
-
-        // RED: 接口上还没有 getVersions 方法，编译会失败
-        List<ApiDesignVersion> versions = apiDesignService.getVersions(id);
-        assertFalse(versions.isEmpty());
-    }
-
-    @Test
-    @Order(31)
-    void shouldGetVersionDetail() {
-        Long id = createTestDesign("TEST_VDE_001");
-
-        MessageFieldRequest f = new MessageFieldRequest();
-        f.setMessageType("REQUEST");
-        f.setFieldType("ARRAY");
-        f.setFieldEnName("F");
-        f.setFieldCnName("字段");
-        apiDesignService.addFields(id, Collections.singletonList(f));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "通过");
-
-        List<ApiDesignVersion> versions = apiDesignService.getVersions(id);
-        assertFalse(versions.isEmpty());
-
-        ApiDesignVersion detail = apiDesignService.getVersionDetail(versions.get(0).getId());
-        assertNotNull(detail);
-        assertEquals(id, detail.getApiDesignId());
-    }
-
-    @Test
-    @Order(32)
-    void shouldDiffTwoVersions() {
-        Long id = createTestDesign("TEST_DIF_001");
-
-        MessageFieldRequest f = new MessageFieldRequest();
-        f.setMessageType("REQUEST");
-        f.setFieldType("ARRAY");
-        f.setFieldEnName("F");
-        f.setFieldCnName("字段");
-        apiDesignService.addFields(id, Collections.singletonList(f));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "一版");
-
-        // 修改后再次提交审核通过，生成第二个版本
-        ApiDesign design = apiDesignService.getById(id);
-        design.setStatus("DRAFT");
-        apiDesignService.updateById(design);
-        MessageFieldRequest f2 = new MessageFieldRequest();
-        f2.setMessageType("REQUEST");
-        f2.setFieldType("ARRAY");
-        f2.setFieldEnName("F2");
-        f2.setFieldCnName("字段2");
-        apiDesignService.addFields(id, Collections.singletonList(f2));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "二版");
-
-        List<ApiDesignVersion> versions = apiDesignService.getVersions(id);
-        assertTrue(versions.size() >= 2);
-
-        Map<String, Object> diff = apiDesignService.diffVersions(id,
-                versions.get(1).getId(), versions.get(0).getId());
-        assertNotNull(diff);
-    }
-
-    @Test
-    @Order(33)
-    void shouldRollbackToVersion() {
-        Long id = createTestDesign("TEST_ROL_001_R");
-
-        MessageFieldRequest f1 = new MessageFieldRequest();
-        f1.setMessageType("REQUEST");
-        f1.setFieldType("ARRAY");
-        f1.setFieldEnName("F1");
-        f1.setFieldCnName("字段1");
-        apiDesignService.addFields(id, Collections.singletonList(f1));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "V1");
-
-        // 修改后再审一个版本
-        ApiDesign design = apiDesignService.getById(id);
-        design.setStatus("DRAFT");
-        apiDesignService.updateById(design);
-        MessageFieldRequest f2 = new MessageFieldRequest();
-        f2.setMessageType("REQUEST");
-        f2.setFieldType("ARRAY");
-        f2.setFieldEnName("F2");
-        f2.setFieldCnName("字段2");
-        apiDesignService.addFields(id, Collections.singletonList(f2));
-        apiDesignService.submitForReview(id);
-        apiDesignService.approveDesign(id, "V2");
-
-        List<ApiDesignVersion> versions = apiDesignService.getVersions(id);
-        ApiDesignVersion v1 = versions.get(1); // 第一个版本
-
-        // RED: 回滚到第一个版本
-        ApiDesign rolled = apiDesignService.rollbackToVersion(id, v1.getId());
-        assertNotNull(rolled);
-        assertEquals("DRAFT", rolled.getStatus());
     }
 }

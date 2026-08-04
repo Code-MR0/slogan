@@ -5,7 +5,6 @@ import com.ccb.slogan.dto.ApiDesignRequest;
 import com.ccb.slogan.dto.ApiDesignUpdateRequest;
 import com.ccb.slogan.dto.MessageFieldRequest;
 import com.ccb.slogan.entity.ApiDesign;
-import com.ccb.slogan.entity.ApiDesignVersion;
 import com.ccb.slogan.entity.ApiMessageField;
 
 import java.util.List;
@@ -37,10 +36,4 @@ public interface ApiDesignService extends IService<ApiDesign> {
     // --- DDL生成 ---
     String generateDDL(Long designId, String dbType);
     String generateExcelExport(Long designId);
-
-    // --- 版本管理 ---
-    List<ApiDesignVersion> getVersions(Long designId);
-    ApiDesignVersion getVersionDetail(Long versionId);
-    Map<String, Object> diffVersions(Long designId, Long versionId1, Long versionId2);
-    ApiDesign rollbackToVersion(Long designId, Long versionId);
 }

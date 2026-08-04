@@ -1,64 +1,64 @@
-# Phase 2 — 接口设计模块与增强功能
+# Phase 3 — Bug 修复与功能补齐
 
-> 创建: 2026-08-01 | 来源: openspec/changes/phase2-interface-design/tasks.md
+> 创建: 2026-08-04 | 来源: gap 分析（规格 vs 实现）
 
 ## 阶段追踪
 
-- [x] 层1: 需求验证 → `requirement/需求.md` 已定义
-- [x] 层2: 想法追问 → `wiki/architecture/architecture-spec.md` 已定义
-- [x] 层3: 需求规格 → `openspec/changes/phase2-interface-design/` 已生成
-- [x] 层4: 方案设计 → `design.md` 已编写
-- [x] 层5: 计划拆分 → `tasks.md` 已编写
-- [x] 层6: 编码测试 ← 完成
-- [x] 层7: 浏览器验证 ← 完成 (API curl E2E + SPA路由 + Excel导出 200)
-- [x] 层8: 审查安全 ← 完成 (arch-gate 三问通过 + security-review 清单通过)
-- [x] 层9: 发布归档 ← 完成 (archive/2026-08-03-phase2-interface-design/)
+- [x] 层1: 需求验证 → gap 分析已产出
+- [x] 层2: 想法追问 → skip（Bug 修复 + 功能补齐，需求已在 requirement/ 中明确定义）
+- [x] 层3: 需求规格 → `openspec/changes/phase3-bugfix-feature-completion/`
+- [x] 层4: 方案设计 → `openspec/changes/phase3-bugfix-feature-completion/tech-design.md`
+- [x] 层5: 计划拆分 → `openspec/changes/phase3-bugfix-feature-completion/plan.md`
+- [ ] 层6: 编码测试 ← 当前
+- [ ] 层6: 编码测试
+- [ ] 层7: 浏览器验证
+- [ ] 层8: 审查安全
+- [ ] 层9: 发布归档
 
 ---
-## ✅ Phase 2 P0 全部完成 (79/79 tests | 12 commits | clean workspace)
 
-## P0 任务
+## P0 任务（按优先级排序）
 
-### 阶段 A：数据库 & 基础设施
+### 第一组：修复 Bug
 
-- [x] `feat(db): 新增接口设计模块 DDL`
-- [x] `feat(entity): 新增 ApiDesign/ApiMessageField/ApiDesignVersion 实体`
-- [x] `feat(mapper): 新增 Mapper 接口和 XML`
-- [x] `feat(dto): 新增接口设计 DTO`
+- [ ] **Task 1**: `fix(frontend): 修复 this.$http 未注册导致接口页面崩溃`
+  - `ApiList.vue` / `ApiEdit.vue` / `MessageDesigner.vue` / `VersionHistory.vue` 全部改用 `import request from '@/utils/request'`
+  - 影响：所有接口设计页面当前不可用
 
-### 阶段 B：接口设计 — 核心 Service
+- [ ] **Task 2**: `fix(backend): 修复表导出 Excel 流重复写入异常`
+  - `TblDesignController.export()` 先 EasyExcel 写入、后 POI 重复写入，流已关闭
+  - 去掉 EasyExcel 部分，统一用 POI 双 Sheet 导出
 
-- [x] `feat(api): 实现 ApiDesignService — CRUD`
-- [x] `feat(api): 实现 ApiDesignService — 报文树管理`
-- [x] `feat(api): 实现 ApiDesignService — 审核流程`
-- [x] `feat(api): 实现 ApiDesignService — Excel 导出`
+- [ ] **Task 3**: `fix(web): 工作台统计修正 — 去除过时 MVP 进度 + 增加接口统计`
+  - Home.vue: 去除硬编码的 MVP ticket 列表
+  - `/api/home/stats` 增加 `apis` 和 `pendingApis` 统计
 
-### 阶段 C：接口设计 — Controller & API
+### 第二组：缺失功能
 
-- [x] `feat(api): 实现 ApiDesignController`
-- [x] `feat(security): 扩展多租户隔离到接口设计`
+- [ ] **Task 4**: `feat(backend): 列表接口统一加分页支持`
+  - 所有列表 Controller 支持 `pageNum`/`pageSize` 参数
+  - 前后端同步：TableList、ApiList、UserManagement 显示分页组件
 
-### 阶段 D：版本 Diff & 回滚
+- [ ] **Task 5**: `feat(api): ApiDesignController 消除 impl 强制转换 + 暴露版本 Diff/回滚 API`
+  - 将 `getVersions`/`getVersionDetail` 上提到接口声明
+  - 增加 `/apis/{id}/versions/diff` 和 `/apis/{id}/rollback` 端点
 
-- [x] `feat(version): 实现表设计的版本列表/详情/回滚`
-- [x] `feat(version): 实现接口设计的版本列表/详情/回滚`
-- [x] `feat(version): 实现版本 Diff 工具类`
+- [ ] **Task 6**: `feat(backend): Service 层关键写操作补充操作日志`
+  - 创建/编辑/提交审核/审核通过/驳回/回滚 → 记录 operation_log
+  - 暴露 `/api/operations` 查询端点
 
-### 阶段 E：前端 — 接口设计页面
+- [ ] **Task 7**: `feat(backend): 增加乐观锁并发编辑保护`
+  - 表编辑 + 接口编辑保存时校验 `updatedTime`
+  - 冲突返回 HTTP 409 + 最新数据
 
-- [x] `feat(web): 创建 ApiList 接口列表页`
-- [x] `feat(web): 创建 ApiEdit 接口编辑页 — 基本信息`
-- [x] `feat(web): 创建 ApiEdit — 报文设计区域`
-- [x] `feat(web): 创建 ApiEdit — 字段操作交互`
-- [x] `feat(web): 创建 VersionHistory 版本历史页`
-- [x] `feat(web): 实现版本 Diff 可视化`
+- [ ] **Task 8**: `feat(web): 表设计增加索引管理 UI`
+  - TblIndex entity/mapper/service 已存在
+  - TableEdit.vue 增加索引配置区域（普通索引/唯一索引）
+  - 索引 DDL 生成拼接
 
-### 阶段 F：路由 & 权限扩展
+### 第三组：前端代码质量
 
-- [x] `feat(web): 扩展路由和菜单权限`
+- [ ] **Task 9**: `refactor(backend): Excel 导出逻辑从 Controller 下沉到 Service`
+  - TblDesignController.export → TblDesignService.exportToExcel
+  - ApiDesignController.export → ApiDesignService.exportToExcel
 
-### 阶段 G：测试
-
-- [x] `test(api): ApiDesignService 单元测试 — 状态机流转`
-- [x] `test(api): ApiDesignService 单元测试 — 报文树操作`
-- [x] `test(version): 单元测试（集成在 ApiDesignServiceTest 中）`

@@ -79,6 +79,8 @@
 </template>
 
 <script>
+import request from '@/utils/request';
+
 export default {
   name: 'VersionHistory',
   data() {
@@ -98,7 +100,7 @@ export default {
   },
   computed: {
     apiPrefix() {
-      return this.entityType === 'api' ? '/api/apis' : '/api/tables'
+      return this.entityType === 'api' ? '/apis' : '/tables'
     }
   },
   async created() {
@@ -109,8 +111,8 @@ export default {
   },
   async loadBasic() {
     try {
-      const res = await this.$http.get(`${this.apiPrefix}/${this.entityId}`)
-      const d = res.data.data
+      const res = await request.get(`${this.apiPrefix}/${this.entityId}`)
+      const d = res.data
       if (d.design) {
         this.entityName = d.design.serviceCnName || d.design.serviceEnName || String(this.entityId)
       } else {
@@ -121,8 +123,8 @@ export default {
   async loadVersions() {
     this.loadingVersions = true
     try {
-      const res = await this.$http.get(`${this.apiPrefix}/${this.entityId}/versions`)
-      this.versions = res.data.data || []
+      const res = await request.get(`${this.apiPrefix}/${this.entityId}/versions`)
+      this.versions = res.data || []
     } finally { this.loadingVersions = false }
   },
   selectVersion(v) { this.selectedVersion = v },
@@ -131,7 +133,7 @@ export default {
       await this.$confirm(`确认回滚到版本 ${version.version}？将生成新版本号。`, '回滚确认', { type: 'warning' })
     } catch (e) { return }
     try {
-      await this.$http.post(`${this.apiPrefix}/${this.entityId}/rollback`, {
+      await request.post(`${this.apiPrefix}/${this.entityId}/rollback`, {
         versionId: version.id
       })
       this.$message.success('回滚成功')
@@ -144,10 +146,10 @@ export default {
     if (!this.diffVer1 || !this.diffVer2) { this.$message.warning('请选择两个版本'); return }
     this.diffLoading = true
     try {
-      const res = await this.$http.get(`${this.apiPrefix}/${this.entityId}/versions/diff`, {
+      const res = await request.get(`${this.apiPrefix}/${this.entityId}/versions/diff`, {
         params: { v1: this.diffVer1, v2: this.diffVer2 }
       })
-      this.diffResult = res.data.data
+      this.diffResult = res.data
     } catch (e) { this.$message.error('对比失败') }
     finally { this.diffLoading = false }
   },

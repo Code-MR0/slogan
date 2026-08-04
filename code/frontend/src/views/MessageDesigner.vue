@@ -111,6 +111,8 @@
 </template>
 
 <script>
+import request from '@/utils/request';
+
 export default {
   name: 'MessageDesigner',
   props: { designId: Number, messageType: String, status: String },
@@ -150,8 +152,8 @@ export default {
     async loadFields() {
       this.loading = true
       try {
-        const res = await this.$http.get(`/api/apis/${this.designId}/fields`, { params: { messageType: this.messageType } })
-        this.fields = (res.data.data && res.data.data.flat) || []
+        const res = await request.get(`/apis/${this.designId}/fields`, { params: { messageType: this.messageType } })
+        this.fields = (res.data && res.data.flat) || []
       } finally { this.loading = false }
     },
     buildTree(list, parentId) {
@@ -182,8 +184,8 @@ export default {
     async searchItems() {
       try {
         if (!this.itemSearch) { this.searchedItems = []; return }
-        const res = await this.$http.get('/api/data-items', { params: { keyword: this.itemSearch, pageSize: 20 } })
-        this.searchedItems = (res.data.data && res.data.data.records) || []
+        const res = await request.get('/api/data-items', { params: { keyword: this.itemSearch, pageSize: 20 } })
+        this.searchedItems = (res.data && res.data.records) || []
       } catch (e) { this.$message.error('搜索数据项失败') }
     },
     onItemsSelected(items) { this.selectedItems = items },
@@ -218,7 +220,7 @@ export default {
             isRequired: this.addIsRequired
           })
         }
-        await this.$http.post(`/api/apis/${this.designId}/fields`, payload)
+        await request.post(`/api/apis/${this.designId}/fields`, payload)
         this.$message.success(`已添加 ${payload.length} 个字段`)
         this.addDialogVisible = false
         await this.loadFields()
@@ -228,7 +230,7 @@ export default {
     },
     async moveField(field, direction) {
       try {
-        await this.$http.put(`/api/apis/${this.designId}/fields/${field.id}/move?direction=${direction}`)
+        await request.put(`/api/apis/${this.designId}/fields/${field.id}/move?direction=${direction}`)
         await this.loadFields()
       } catch (e) { this.$message.error(e.response?.data?.message || '移动失败') }
     },
@@ -237,7 +239,7 @@ export default {
         await this.$confirm(`确认删除字段 "${field.fieldEnName}"？其子字段将一并删除。`, '删除确认', { type: 'warning' })
       } catch (e) { return }
       try {
-        await this.$http.delete(`/api/apis/${this.designId}/fields/${field.id}`)
+        await request.delete(`/api/apis/${this.designId}/fields/${field.id}`)
         this.$message.success('已删除')
         await this.loadFields()
       } catch (e) { this.$message.error('删除失败') }
@@ -253,15 +255,15 @@ export default {
       this.refTableId = null
       this.tableFields = []
       try {
-        const res = await this.$http.get('/api/tables', { params: { status: 'PUBLISHED' } })
-        this.publishedTables = res.data.data || []
+        const res = await request.get('/api/tables', { params: { status: 'PUBLISHED' } })
+        this.publishedTables = res.data || []
       } catch (e) { this.$message.error('加载表列表失败') }
     },
     async loadTableFields() {
       if (!this.refTableId) return
       try {
-        const res = await this.$http.get(`/api/tables/${this.refTableId}/fields`)
-        this.tableFields = res.data.data || []
+        const res = await request.get(`/api/tables/${this.refTableId}/fields`)
+        this.tableFields = res.data || []
       } catch (e) { this.$message.error('加载表字段失败') }
     },
     onTableFieldsSelected(items) { this.selectedTableFields = items },
@@ -277,7 +279,7 @@ export default {
           sourceTableId: this.refTableId,
           isRequired: 'N'
         }))
-        await this.$http.post(`/api/apis/${this.designId}/fields`, payload)
+        await request.post(`/api/apis/${this.designId}/fields`, payload)
         this.$message.success(`已引用 ${payload.length} 个字段`)
         this.refTableDialogVisible = false
         await this.loadFields()

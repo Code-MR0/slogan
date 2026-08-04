@@ -95,6 +95,7 @@
 </template>
 
 <script>
+import request from '@/utils/request';
 import MessageDesigner from './MessageDesigner.vue'
 
 export default {
@@ -129,8 +130,8 @@ export default {
   methods: {
     async loadDesign() {
       try {
-        const res = await this.$http.get(`/api/apis/${this.designId}`)
-        const d = res.data.data.design
+        const res = await request.get(`/apis/${this.designId}`)
+        const d = res.data.design
         Object.assign(this.basic, d)
       } catch (e) {
         this.$message.error('加载接口失败')
@@ -140,8 +141,8 @@ export default {
       this.saving = true
       try {
         if (this.isCreate) {
-          const res = await this.$http.post('/api/apis', this.basic)
-          this.designId = res.data.data.id
+          const res = await request.post('/apis', this.basic)
+          this.designId = res.data.id
           this.isCreate = false
           this.$message.success('创建成功')
           this.$router.replace(`/apis/${this.designId}/edit`)
@@ -150,7 +151,7 @@ export default {
           Object.keys(this.basic).forEach(k => {
             if (k !== 'serviceCode' && k !== 'status') payload[k] = this.basic[k]
           })
-          await this.$http.put(`/api/apis/${this.designId}`, payload)
+          await request.put(`/apis/${this.designId}`, payload)
           this.$message.success('保存成功')
         }
         await this.loadDesign()
@@ -166,7 +167,7 @@ export default {
       } catch (e) { return }
       this.submitting = true
       try {
-        await this.$http.post(`/api/apis/${this.designId}/submit`)
+        await request.post(`/apis/${this.designId}/submit`)
         this.$message.success('已提交审核')
         await this.loadDesign()
       } catch (e) {
@@ -176,7 +177,7 @@ export default {
     goBack() { this.$router.push('/apis') },
     async doExport() {
       try {
-        const res = await this.$http.get(`/api/apis/${this.designId}/export`, { responseType: 'blob' })
+        const res = await request.get(`/apis/${this.designId}/export`, { responseType: 'blob' })
         const url = window.URL.createObjectURL(new Blob([res.data]))
         const a = document.createElement('a')
         a.href = url

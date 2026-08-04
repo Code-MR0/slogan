@@ -42,6 +42,8 @@
 </template>
 
 <script>
+import request from '@/utils/request';
+
 export default {
   name: 'ApiList',
   data() {
@@ -60,8 +62,8 @@ export default {
         const params = {}
         if (this.keyword) params.keyword = this.keyword
         if (this.statusFilter) params.status = this.statusFilter
-        const res = await this.$http.get('/api/apis', { params })
-        this.list = res.data.data || []
+        const res = await request.get('/apis', { params })
+        this.list = res.data || []
       } finally {
         this.loading = false
       }
@@ -79,7 +81,7 @@ export default {
     goHistory(id) { this.$router.push(`/apis/${id}/history`) },
     async doExport(row) {
       try {
-        const res = await this.$http.get(`/api/apis/${row.id}/export`, { responseType: 'blob' })
+        const res = await request.get(`/apis/${row.id}/export`, { responseType: 'blob' })
         const url = window.URL.createObjectURL(new Blob([res.data]))
         const a = document.createElement('a')
         a.href = url

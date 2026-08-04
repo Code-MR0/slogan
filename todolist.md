@@ -12,7 +12,7 @@
 - [x] 层6: 编码测试 → 9 个 Task 全部 TDD 完成，97 测试通过
 - [x] 层7: 浏览器验证 → headless Chrome + API 层验证（10 项全部通过）
 - [x] 层8: 审查安全 → arch-gate 通过 + 代码/安全双审查 9 项修复
-- [ ] 层9: 发布归档 ← 当前
+- [x] 层9: 发布归档 → `/opsx:archive` 已完成，变更移至 `openspec/changes/archive/2026-08-04-phase3-bugfix-feature-completion/`
 
 ---
 

@@ -2,5 +2,6 @@ node_modules
 target/
 *.log
 slogan-web/dist/
+code/frontend/dist/
 .claude/skills/gstack/
 .gstack/

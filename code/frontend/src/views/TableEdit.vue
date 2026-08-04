@@ -178,6 +178,52 @@
           </el-table-column>
         </el-table>
       </div>
+
+      <!-- 索引配置区域 -->
+      <el-divider style="margin-top:20px">索引配置</el-divider>
+      <el-table :data="indexes" size="small" style="margin-top:12px">
+        <el-table-column prop="indexName" label="索引名称" />
+        <el-table-column label="类型" width="110">
+          <template slot-scope="{ row }">
+            <el-tag :type="row.indexType === 'UNIQUE' ? 'warning' : ''" size="mini">
+              {{ row.indexType === 'UNIQUE' ? '唯一索引' : '普通索引' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="包含字段">
+          <template slot-scope="{ row }">{{ indexFieldsLabel(row) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="60">
+          <template slot-scope="{ row, $index }">
+            <el-button type="text" icon="el-icon-delete" style="color:#F56C6C" @click="removeIndex($index)"></el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-button size="small" type="primary" style="margin-top:8px" @click="showIndexDialog = true">添加索引</el-button>
+
+      <!-- 添加索引弹窗 -->
+      <el-dialog title="添加索引" :visible.sync="showIndexDialog" width="500px" append-to-body>
+        <el-form :model="indexForm" label-width="80px" size="small">
+          <el-form-item label="索引名称">
+            <el-input v-model="indexForm.indexName" placeholder="例如 idx_cst_id" />
+          </el-form-item>
+          <el-form-item label="索引类型">
+            <el-select v-model="indexForm.indexType" style="width:100%">
+              <el-option label="普通索引" value="NORMAL" />
+              <el-option label="唯一索引" value="UNIQUE" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="包含字段">
+            <el-select v-model="indexForm.fields" multiple placeholder="选择表字段" style="width:100%">
+              <el-option v-for="f in fields" :key="f.fieldEnName" :label="f.fieldEnName" :value="f.fieldEnName" />
+            </el-select>
+          </el-form-item>
+        </el-form>
+        <span slot="footer">
+          <el-button size="small" @click="showIndexDialog = false">取消</el-button>
+          <el-button size="small" type="primary" @click="addIndex">确定</el-button>
+        </span>
+      </el-dialog>
     </div>
 
     <!-- DDL 预览弹窗 -->
@@ -225,6 +271,11 @@ export default {
       // 字段
       fields: [],
 
+      // 索引
+      indexes: [],
+      showIndexDialog: false,
+      indexForm: { indexName: '', indexType: 'NORMAL', fields: [] },
+
       // 左侧面板
       sourceTab: 'items',
       itemSearch: { keyword: '', itemCode: '' },
@@ -271,7 +322,37 @@ export default {
           isNullable: f.isNullable || 'Y',
           _codeValues: null
         }));
+        // 加载索引列表
+        request.get(`/tables/${id}/indexes`).then(indexRes => {
+          this.indexes = indexRes.data || [];
+        }).catch(() => {});
       });
+    },
+
+    // ---- 索引操作 ----
+    indexFieldsLabel(row) {
+      try {
+        const arr = JSON.parse(row.fieldList || '[]');
+        return arr.join(', ');
+      } catch (e) {
+        return row.fieldList || '';
+      }
+    },
+    addIndex() {
+      if (!this.indexForm.indexName || this.indexForm.fields.length === 0) {
+        this.$message.warning('请填写索引名称并选择字段');
+        return;
+      }
+      this.indexes.push({
+        indexName: this.indexForm.indexName,
+        indexType: this.indexForm.indexType,
+        fieldList: JSON.stringify(this.indexForm.fields)
+      });
+      this.showIndexDialog = false;
+      this.indexForm = { indexName: '', indexType: 'NORMAL', fields: [] };
+    },
+    removeIndex(index) {
+      this.indexes.splice(index, 1);
     },
 
     // ---- 保存 ----
@@ -290,6 +371,10 @@ export default {
         } else {
           request.put(`/tables/${this.designId}`, this.basic).then(() => {
             this.$message.success('保存成功');
+            // 保存索引（先删后插）
+            if (this.indexes.length > 0) {
+              request.post(`/tables/${this.designId}/indexes`, this.indexes).catch(() => {});
+            }
           }).finally(() => { this.saving = false; });
         }
       });

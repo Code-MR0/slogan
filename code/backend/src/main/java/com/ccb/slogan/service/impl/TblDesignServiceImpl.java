@@ -10,10 +10,12 @@ import com.ccb.slogan.dto.TableDesignUpdateRequest;
 import com.ccb.slogan.entity.StdDataItem;
 import com.ccb.slogan.entity.TblDesign;
 import com.ccb.slogan.entity.TblField;
+import com.ccb.slogan.entity.TblIndex;
 import com.ccb.slogan.mapper.StdDataItemMapper;
 import com.ccb.slogan.mapper.TblDesignMapper;
 import com.ccb.slogan.mapper.TblFieldMapper;
 import com.ccb.slogan.service.TblDesignService;
+import com.ccb.slogan.service.TblIndexService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Row;
@@ -41,6 +43,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
     private final TblFieldMapper tblFieldMapper;
     private final StdDataItemMapper stdDataItemMapper;
+    private final TblIndexService tblIndexService;
 
     @Override
     @Transactional
@@ -324,6 +327,12 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
         StringBuilder sb = new StringBuilder();
         String tableName = design.getTableEnName() != null ? design.getTableEnName().toLowerCase() : "undefined";
 
+        // 预取索引（决定逗号逻辑: 有索引时最后一个字段行/主键行需要逗号）
+        List<TblIndex> indexes = tblIndexService.list(
+                new LambdaQueryWrapper<TblIndex>().eq(TblIndex::getTableDesignId, design.getId()));
+        boolean hasIndexes = indexes.stream()
+                .anyMatch(idx -> StringUtils.hasText(parseIndexFields(idx.getFieldList())));
+
         sb.append("CREATE TABLE `").append(tableName).append("` (\n");
 
         // 字段
@@ -346,7 +355,8 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
             if (f.getFieldCnName() != null) {
                 sb.append(" COMMENT '").append(f.getFieldCnName()).append("'");
             }
-            if (i < fields.size() - 1 || !pkFields.isEmpty()) {
+            // 逗号规则: 非最后字段行 → 逗号; 最后字段行 → 后面有主键或索引则逗号
+            if (i < fields.size() - 1 || !pkFields.isEmpty() || hasIndexes) {
                 sb.append(",");
             }
             sb.append("\n");
@@ -356,9 +366,36 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
             }
         }
 
-        // 主键
+        // 主键（有索引时主键行需要逗号）
         if (!pkFields.isEmpty()) {
-            sb.append("  PRIMARY KEY (").append(String.join(", ", pkFields)).append(")\n");
+            sb.append("  PRIMARY KEY (").append(String.join(", ", pkFields)).append(")");
+            if (hasIndexes) {
+                sb.append(",");
+            }
+            sb.append("\n");
+        }
+
+        // 索引（并入逗号逻辑: 索引行最后一行不加逗号）
+        boolean firstIndex = true;
+        for (TblIndex idx : indexes) {
+            String idxFields = parseIndexFields(idx.getFieldList());
+            if (!StringUtils.hasText(idxFields)) {
+                continue;
+            }
+            if (!firstIndex) {
+                sb.append(",\n");
+            }
+            if ("UNIQUE".equals(idx.getIndexType())) {
+                sb.append("  UNIQUE KEY `").append(idx.getIndexName())
+                  .append("` (").append(idxFields).append(")");
+            } else {
+                sb.append("  KEY `").append(idx.getIndexName())
+                  .append("` (").append(idxFields).append(")");
+            }
+            firstIndex = false;
+        }
+        if (!firstIndex) {
+            sb.append("\n");
         }
 
         sb.append(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -414,7 +451,39 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
         for (String c : comments) {
             sb.append(c);
         }
+
+        // Oracle 索引: 独立 CREATE INDEX 语句
+        List<TblIndex> indexes = tblIndexService.list(
+                new LambdaQueryWrapper<TblIndex>().eq(TblIndex::getTableDesignId, design.getId()));
+        for (TblIndex idx : indexes) {
+            String idxFields = parseIndexFields(idx.getFieldList());
+            if (!StringUtils.hasText(idxFields)) {
+                continue;
+            }
+            if ("UNIQUE".equals(idx.getIndexType())) {
+                sb.append("\nCREATE UNIQUE INDEX ").append(idx.getIndexName())
+                  .append(" ON ").append(tableName).append(" (").append(idxFields).append(");");
+            } else {
+                sb.append("\nCREATE INDEX ").append(idx.getIndexName())
+                  .append(" ON ").append(tableName).append(" (").append(idxFields).append(");");
+            }
+        }
+
         return sb.toString();
+    }
+
+    /** 解析索引字段列表（JSON 数组 → "col1, col2"） */
+    private String parseIndexFields(String fieldList) {
+        if (fieldList == null || fieldList.isEmpty()) return "";
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            List<String> list = mapper.readValue(fieldList,
+                    new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
+            return list.stream().map(f -> "`" + f + "`").collect(Collectors.joining(", "));
+        } catch (Exception e) {
+            // fallback: plain text
+            return fieldList;
+        }
     }
 
     private String getMysqlFormatFromField(TblField field) {

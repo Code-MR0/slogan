@@ -134,7 +134,15 @@ public class TblDesignController {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + fileName);
 
-        // 使用标准 POI 方式（双 Sheet 导出）
+        // 使用 EasyExcel 写入
+        com.alibaba.excel.EasyExcel.write(response.getOutputStream())
+                .sheet("库结构")
+                .head(sheet1Head())
+                .doWrite(sheet1Data(design, batchNo));
+
+        // 第二个 Sheet 需要重新创建 writer，用 .needHead(false) 避免报错
+        // 这里简化处理：分别写两个 workbook？EasyExcel 不直接支持多 sheet 动态写入...
+        // 使用标准 POI 方式
         exportWithPOI(response, design, fields);
     }
 

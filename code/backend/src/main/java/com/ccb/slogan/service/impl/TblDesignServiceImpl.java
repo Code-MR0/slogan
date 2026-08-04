@@ -343,8 +343,14 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
         sb.append("CREATE TABLE `").append(tableName).append("` (\n");
 
-        // 字段
+        // 字段（先扫描主键字段，再生成 — 逗号逻辑依赖完整 pkFields）
         List<String> pkFields = new ArrayList<>();
+        for (TblField f : fields) {
+            if ("Y".equals(f.getIsPrimaryKey())) {
+                pkFields.add("`" + (f.getFieldEnName() != null ? f.getFieldEnName().toLowerCase() : "col") + "`");
+            }
+        }
+        boolean hasPk = !pkFields.isEmpty();
         for (int i = 0; i < fields.size(); i++) {
             TblField f = fields.get(i);
             String colName = f.getFieldEnName() != null ? f.getFieldEnName().toLowerCase() : "col_" + i;
@@ -364,14 +370,10 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
                 sb.append(" COMMENT '").append(f.getFieldCnName()).append("'");
             }
             // 逗号规则: 非最后字段行 → 逗号; 最后字段行 → 后面有主键或索引则逗号
-            if (i < fields.size() - 1 || !pkFields.isEmpty() || hasIndexes) {
+            if (i < fields.size() - 1 || hasPk || hasIndexes) {
                 sb.append(",");
             }
             sb.append("\n");
-
-            if ("Y".equals(f.getIsPrimaryKey())) {
-                pkFields.add("`" + colName + "`");
-            }
         }
 
         // 主键（有索引时主键行需要逗号）
@@ -420,8 +422,15 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
 
         sb.append("CREATE TABLE ").append(tableName).append(" (\n");
 
+        // 字段（先扫描主键字段，再生成 — 逗号逻辑依赖完整 pkFields）
         List<String> pkFields = new ArrayList<>();
         List<String> comments = new ArrayList<>();
+        for (TblField f : fields) {
+            if ("Y".equals(f.getIsPrimaryKey())) {
+                pkFields.add(f.getFieldEnName() != null ? f.getFieldEnName().toUpperCase() : "COL");
+            }
+        }
+        boolean hasPk = !pkFields.isEmpty();
 
         for (int i = 0; i < fields.size(); i++) {
             TblField f = fields.get(i);
@@ -435,14 +444,11 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
             } else {
                 sb.append(" NOT NULL");
             }
-            if (i < fields.size() - 1 || !pkFields.isEmpty()) {
+            if (i < fields.size() - 1 || hasPk) {
                 sb.append(",");
             }
             sb.append("\n");
 
-            if ("Y".equals(f.getIsPrimaryKey())) {
-                pkFields.add(colName);
-            }
             if (f.getFieldCnName() != null) {
                 comments.add("COMMENT ON COLUMN " + tableName + "." + colName + " IS '" + f.getFieldCnName() + "';\n");
             }

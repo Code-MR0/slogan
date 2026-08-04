@@ -18,6 +18,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -588,7 +589,84 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
         result.put("snapshot1", v1.getSnapshotJson());
         result.put("snapshot2", v2.getSnapshotJson());
 
+        // 字段级 diff（F5: 前端期望 added/removed/modified）
+        List<Map<String, Object>> fields1 = parseSnapshotFields(v1.getSnapshotJson());
+        List<Map<String, Object>> fields2 = parseSnapshotFields(v2.getSnapshotJson());
+        result.put("added", diffAdded(fields1, fields2));
+        result.put("removed", diffRemoved(fields1, fields2));
+        result.put("modified", diffModified(fields1, fields2));
+
         return result;
+    }
+
+    /** 解析快照 JSON 的 fields 数组 */
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> parseSnapshotFields(String snapshotJson) {
+        List<Map<String, Object>> fields = new ArrayList<>();
+        if (!StringUtils.hasText(snapshotJson)) return fields;
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            Map<String, Object> data = mapper.readValue(snapshotJson, Map.class);
+            Object f = data.get("fields");
+            if (f instanceof List) {
+                fields = (List<Map<String, Object>>) f;
+            }
+        } catch (Exception e) {
+            log.warn("解析快照字段失败: {}", e.getMessage());
+        }
+        return fields;
+    }
+
+    /** v2 有而 v1 没有的字段 */
+    private List<Map<String, Object>> diffAdded(List<Map<String, Object>> fields1, List<Map<String, Object>> fields2) {
+        List<Map<String, Object>> added = new ArrayList<>();
+        Set<String> keys1 = fields1.stream()
+                .map(f -> String.valueOf(f.get("fieldEnName")) + "#" + f.get("messageType"))
+                .collect(Collectors.toSet());
+        for (Map<String, Object> f : fields2) {
+            String key = String.valueOf(f.get("fieldEnName")) + "#" + f.get("messageType");
+            if (!keys1.contains(key)) {
+                added.add(f);
+            }
+        }
+        return added;
+    }
+
+    /** v1 有而 v2 没有的字段 */
+    private List<Map<String, Object>> diffRemoved(List<Map<String, Object>> fields1, List<Map<String, Object>> fields2) {
+        List<Map<String, Object>> removed = new ArrayList<>();
+        Set<String> keys2 = fields2.stream()
+                .map(f -> String.valueOf(f.get("fieldEnName")) + "#" + f.get("messageType"))
+                .collect(Collectors.toSet());
+        for (Map<String, Object> f : fields1) {
+            String key = String.valueOf(f.get("fieldEnName")) + "#" + f.get("messageType");
+            if (!keys2.contains(key)) {
+                removed.add(f);
+            }
+        }
+        return removed;
+    }
+
+    /** 两个版本都存在但属性不同的字段 */
+    private List<Map<String, Object>> diffModified(List<Map<String, Object>> fields1, List<Map<String, Object>> fields2) {
+        List<Map<String, Object>> modified = new ArrayList<>();
+        Map<String, Map<String, Object>> map2 = new LinkedHashMap<>();
+        for (Map<String, Object> f : fields2) {
+            map2.put(String.valueOf(f.get("fieldEnName")) + "#" + f.get("messageType"), f);
+        }
+        for (Map<String, Object> f1 : fields1) {
+            String key = String.valueOf(f1.get("fieldEnName")) + "#" + f1.get("messageType");
+            Map<String, Object> f2 = map2.get(key);
+            if (f2 != null && !Objects.equals(f1, f2)) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("fieldEnName", f1.get("fieldEnName"));
+                m.put("fieldCnName", f1.get("fieldCnName"));
+                m.put("before", f1);
+                m.put("after", f2);
+                modified.add(m);
+            }
+        }
+        return modified;
     }
 
     @Override
@@ -636,12 +714,16 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
             java.util.List<java.util.Map<String, Object>> fields =
                 (java.util.List<java.util.Map<String, Object>>) data.get("fields");
             if (fields != null) {
+                // id 映射: 旧快照 id → 新插入 id（修复 F2: 子字段 parentId 断链）
+                java.util.Map<Long, Long> idMapping = new java.util.HashMap<>();
                 for (java.util.Map<String, Object> f : fields) {
                     ApiMessageField mf = new ApiMessageField();
                     mf.setApiDesignId(designId);
                     Object parentIdObj = f.get("parentId");
-                    mf.setParentId(parentIdObj != null && !"null".equals(String.valueOf(parentIdObj))
-                        ? ((Number) parentIdObj).longValue() : null);
+                    Long oldParentId = parentIdObj != null && !"null".equals(String.valueOf(parentIdObj))
+                        ? ((Number) parentIdObj).longValue() : null;
+                    // 父节点 id 已在本次恢复中重新生成 → 映射到新 id
+                    mf.setParentId(oldParentId != null ? idMapping.get(oldParentId) : null);
                     mf.setMessageType((String) f.get("messageType"));
                     mf.setFieldType((String) f.get("fieldType"));
                     mf.setItemCode((String) f.get("itemCode"));
@@ -653,6 +735,11 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
                     mf.setSortOrder(f.get("sortOrder") != null ? String.valueOf(f.get("sortOrder")) : "1");
                     mf.setLevel(f.get("level") != null ? ((Number) f.get("level")).intValue() : 0);
                     fieldMapper.insert(mf);
+                    // 记录旧 id → 新 id（用于后续子字段的 parentId 映射）
+                    Object oldIdObj = f.get("id");
+                    if (oldIdObj != null) {
+                        idMapping.put(((Number) oldIdObj).longValue(), mf.getId());
+                    }
                 }
             }
         } catch (Exception e) {

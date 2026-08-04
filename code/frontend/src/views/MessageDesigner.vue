@@ -184,7 +184,7 @@ export default {
     async searchItems() {
       try {
         if (!this.itemSearch) { this.searchedItems = []; return }
-        const res = await request.get('/api/data-items', { params: { keyword: this.itemSearch, pageSize: 20 } })
+        const res = await request.get('/data-items', { params: { keyword: this.itemSearch, pageSize: 20 } })
         this.searchedItems = (res.data && res.data.records) || []
       } catch (e) { this.$message.error('搜索数据项失败') }
     },
@@ -220,7 +220,7 @@ export default {
             isRequired: this.addIsRequired
           })
         }
-        await request.post(`/api/apis/${this.designId}/fields`, payload)
+        await request.post(`/apis/${this.designId}/fields`, payload)
         this.$message.success(`已添加 ${payload.length} 个字段`)
         this.addDialogVisible = false
         await this.loadFields()
@@ -230,7 +230,7 @@ export default {
     },
     async moveField(field, direction) {
       try {
-        await request.put(`/api/apis/${this.designId}/fields/${field.id}/move?direction=${direction}`)
+        await request.put(`/apis/${this.designId}/fields/${field.id}/move?direction=${direction}`)
         await this.loadFields()
       } catch (e) { this.$message.error(e.response?.data?.message || '移动失败') }
     },
@@ -239,7 +239,7 @@ export default {
         await this.$confirm(`确认删除字段 "${field.fieldEnName}"？其子字段将一并删除。`, '删除确认', { type: 'warning' })
       } catch (e) { return }
       try {
-        await request.delete(`/api/apis/${this.designId}/fields/${field.id}`)
+        await request.delete(`/apis/${this.designId}/fields/${field.id}`)
         this.$message.success('已删除')
         await this.loadFields()
       } catch (e) { this.$message.error('删除失败') }
@@ -255,14 +255,14 @@ export default {
       this.refTableId = null
       this.tableFields = []
       try {
-        const res = await request.get('/api/tables', { params: { status: 'PUBLISHED' } })
+        const res = await request.get('/tables', { params: { status: 'PUBLISHED' } })
         this.publishedTables = res.data || []
       } catch (e) { this.$message.error('加载表列表失败') }
     },
     async loadTableFields() {
       if (!this.refTableId) return
       try {
-        const res = await request.get(`/api/tables/${this.refTableId}/fields`)
+        const res = await request.get(`/tables/${this.refTableId}/fields`)
         this.tableFields = res.data || []
       } catch (e) { this.$message.error('加载表字段失败') }
     },
@@ -279,7 +279,7 @@ export default {
           sourceTableId: this.refTableId,
           isRequired: 'N'
         }))
-        await request.post(`/api/apis/${this.designId}/fields`, payload)
+        await request.post(`/apis/${this.designId}/fields`, payload)
         this.$message.success(`已引用 ${payload.length} 个字段`)
         this.refTableDialogVisible = false
         await this.loadFields()

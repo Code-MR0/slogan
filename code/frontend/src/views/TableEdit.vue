@@ -314,7 +314,8 @@ export default {
           dbType: d.dbType,
           tableEnName: d.tableEnName,
           tableCnName: d.tableCnName,
-          tableComment: d.tableComment
+          tableComment: d.tableComment,
+          updatedTime: d.updatedTime  // F4: 记录 updatedTime 用于乐观锁
         };
         this.fields = (res.data.fields || []).map(f => ({
           ...f,
@@ -369,11 +370,24 @@ export default {
             this.$router.replace(`/tables/${res.data.id}/edit`);
           }).finally(() => { this.saving = false; });
         } else {
-          request.put(`/tables/${this.designId}`, this.basic).then(() => {
+          request.put(`/tables/${this.designId}`, this.basic).then(res => {
             this.$message.success('保存成功');
-            // 保存索引（先删后插）
-            if (this.indexes.length > 0) {
-              request.post(`/tables/${this.designId}/indexes`, this.indexes).catch(() => {});
+            // 保存成功后更新本地 updatedTime（乐观锁: 连续保存不误报）
+            if (res.data && res.data.updatedTime) {
+              this.basic.updatedTime = res.data.updatedTime;
+            }
+            // 保存索引（先删后插）— F6: 空数组也调接口（清空索引需删除旧数据）
+            request.post(`/tables/${this.designId}/indexes`, this.indexes).then(() => {
+            }).catch(() => {
+              this.$message.error('索引保存失败');
+            });
+          }).catch(e => {
+            // F4: 409 冲突提示
+            if (e.response && e.response.status === 409) {
+              this.$message.warning('数据已被他人更新，请刷新后重试');
+              this.loadDesign(this.designId);
+            } else {
+              this.$message.error('保存失败');
             }
           }).finally(() => { this.saving = false; });
         }

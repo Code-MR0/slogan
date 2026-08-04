@@ -39,6 +39,11 @@ public class OperationLogController {
             @ApiParam("每页条数") @RequestParam(defaultValue = "20") int pageSize) {
         Page<OperationLog> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<OperationLog> wrapper = new LambdaQueryWrapper<>();
+        // S3: 默认仅返回当前用户自己的操作日志（operation_log 无 system_id，无法按租户过滤）
+        Long currentUserId = com.ccb.slogan.config.UserContextHolder.getUserId();
+        if (currentUserId != null) {
+            wrapper.eq(OperationLog::getOperatorId, currentUserId);
+        }
         if (StringUtils.hasText(targetType)) {
             wrapper.eq(OperationLog::getTargetType, targetType);
         }

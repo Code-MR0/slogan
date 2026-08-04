@@ -41,6 +41,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public Result<?> handleException(Exception e) {
         log.error("系统异常", e);
-        return Result.error(500, "系统异常: " + e.getMessage());
+        // S4: 不向客户端泄露内部细节（SQL/堆栈/路径），仅返回通用文案
+        return Result.error(500, "系统繁忙，请稍后重试");
     }
 }

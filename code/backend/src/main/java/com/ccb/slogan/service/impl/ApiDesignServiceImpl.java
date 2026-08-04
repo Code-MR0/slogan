@@ -75,6 +75,15 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
         if (!"DRAFT".equals(design.getStatus()) && !"REJECTED".equals(design.getStatus())) {
             throw new BusinessException("仅草稿或已驳回状态可编辑");
         }
+        // 乐观锁: 检查是否被他人修改（仅比对 updatedTime，同用户连续保存不拦截）
+        // 注意: MySQL DATETIME 为秒级精度，Java LocalDateTime 为纳秒级，
+        // 比对前双方截断到秒，避免创建后立即保存被误判为冲突
+        if (request.getUpdatedTime() != null
+                && !request.getUpdatedTime().withNano(0).equals(design.getUpdatedTime().withNano(0))) {
+            ApiDesign latest = baseMapper.selectById(id);
+            throw new BusinessException(409,
+                    "数据已被他人更新，请刷新后重试。最新更新时间: " + latest.getUpdatedTime());
+        }
 
         if (request.getServiceCnName() != null) design.setServiceCnName(request.getServiceCnName());
         if (request.getServiceEnName() != null) design.setServiceEnName(request.getServiceEnName());

@@ -1,6 +1,7 @@
 package com.ccb.slogan.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -11,9 +12,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
-    public Result<?> handleBusinessException(BusinessException e) {
+    public ResponseEntity<Result<?>> handleBusinessException(BusinessException e) {
         log.warn("业务异常: {}", e.getMessage());
-        return Result.error(e.getCode(), e.getMessage());
+        // 仅乐观锁冲突返回 HTTP 409；其余业务异常保持 HTTP 200 + body code
+        // （前端 request.js 拦截器对非 2xx 走通用 error 分支，改 500 会导致业务错误消息丢失）
+        int httpStatus = e.getCode() == 409 ? 409 : 200;
+        return ResponseEntity.status(httpStatus).body(Result.error(e.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

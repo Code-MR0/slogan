@@ -2,6 +2,8 @@ package com.ccb.slogan.dto;
 
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 @Data
 public class ApiDesignUpdateRequest {
 
@@ -16,4 +18,6 @@ public class ApiDesignUpdateRequest {
     private String reversible;
     private String available;
     private String description;
+    /** 乐观锁: 客户端加载时的 updatedTime，用于检测并发编辑 */
+    private LocalDateTime updatedTime;
 }

@@ -37,6 +37,17 @@
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        style="margin-top:16px;text-align:right"
+        background
+        layout="total, sizes, prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        :page-sizes="[10, 20, 50]"
+        @size-change="handleSizeChange"
+        @current-change="handlePageChange"
+      />
     </el-card>
   </div>
 </template>
@@ -51,7 +62,10 @@ export default {
       keyword: '',
       statusFilter: '',
       list: [],
-      loading: false
+      loading: false,
+      pageNum: 1,
+      pageSize: 10,
+      total: 0
     }
   },
   created() { this.fetchList() },
@@ -59,14 +73,29 @@ export default {
     async fetchList() {
       this.loading = true
       try {
-        const params = {}
+        const params = { pageNum: this.pageNum, pageSize: this.pageSize }
         if (this.keyword) params.keyword = this.keyword
         if (this.statusFilter) params.status = this.statusFilter
         const res = await request.get('/apis', { params })
-        this.list = res.data || []
+        if (res.data && res.data.records) {
+          this.list = res.data.records
+          this.total = res.data.total
+        } else {
+          this.list = res.data || []
+          this.total = this.list.length
+        }
       } finally {
         this.loading = false
       }
+    },
+    handlePageChange(page) {
+      this.pageNum = page
+      this.fetchList()
+    },
+    handleSizeChange(size) {
+      this.pageSize = size
+      this.pageNum = 1
+      this.fetchList()
     },
     statusLabel(s) {
       const m = { DRAFT: '草稿', PENDING: '待审核', PUBLISHED: '已发布', REJECTED: '已驳回' }

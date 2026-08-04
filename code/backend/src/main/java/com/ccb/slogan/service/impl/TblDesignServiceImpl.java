@@ -122,7 +122,7 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
     }
 
     @Override
-    public List<TblDesign> listDesigns(String keyword, String status) {
+    public Object listDesigns(String keyword, String status, Integer pageNum, Integer pageSize) {
         LambdaQueryWrapper<TblDesign> wrapper = new LambdaQueryWrapper<>();
 
         if (StringUtils.hasText(keyword)) {
@@ -137,7 +137,15 @@ public class TblDesignServiceImpl extends ServiceImpl<TblDesignMapper, TblDesign
             wrapper.eq(TblDesign::getStatus, status);
         }
         wrapper.orderByDesc(TblDesign::getUpdatedTime);
-        return baseMapper.selectList(wrapper);
+
+        // 向后兼容: 不传分页参数时返回全量 List
+        if (pageNum == null || pageSize == null) {
+            return baseMapper.selectList(wrapper);
+        }
+        // 传了分页参数时返回 IPage
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<TblDesign> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNum, pageSize);
+        return baseMapper.selectPage(page, wrapper);
     }
 
     @Override

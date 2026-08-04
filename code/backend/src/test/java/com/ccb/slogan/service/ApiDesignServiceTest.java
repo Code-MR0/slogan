@@ -91,7 +91,7 @@ public class ApiDesignServiceTest {
     @Order(4)
     void shouldListDesignsWithKeyword() {
         createTestDesign("TEST_LIST_" + System.currentTimeMillis());
-        List<ApiDesign> list = apiDesignService.listDesigns("测试", null);
+        List<ApiDesign> list = (List<ApiDesign>) apiDesignService.listDesigns("测试", null, null, null);
         assertFalse(list.isEmpty());
     }
 

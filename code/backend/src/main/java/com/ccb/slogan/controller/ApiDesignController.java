@@ -35,10 +35,12 @@ public class ApiDesignController {
 
     @ApiOperation("接口列表")
     @GetMapping
-    public Result<List<ApiDesign>> list(
+    public Result<?> list(
             @ApiParam("搜索") @RequestParam(required = false) String keyword,
-            @ApiParam("状态筛选") @RequestParam(required = false) String status) {
-        return Result.success(apiDesignService.listDesigns(keyword, status));
+            @ApiParam("状态筛选") @RequestParam(required = false) String status,
+            @ApiParam("页码") @RequestParam(required = false) Integer pageNum,
+            @ApiParam("每页条数") @RequestParam(required = false) Integer pageSize) {
+        return Result.success(apiDesignService.listDesigns(keyword, status, pageNum, pageSize));
     }
 
     @ApiOperation("接口详情")

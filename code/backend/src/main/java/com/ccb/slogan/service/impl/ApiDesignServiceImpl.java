@@ -111,7 +111,7 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
     }
 
     @Override
-    public List<ApiDesign> listDesigns(String keyword, String status) {
+    public Object listDesigns(String keyword, String status, Integer pageNum, Integer pageSize) {
         LambdaQueryWrapper<ApiDesign> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             wrapper.and(w -> w
@@ -125,7 +125,15 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
             wrapper.eq(ApiDesign::getStatus, status);
         }
         wrapper.orderByDesc(ApiDesign::getUpdatedTime);
-        return baseMapper.selectList(wrapper);
+
+        // 向后兼容: 不传分页参数时返回全量 List
+        if (pageNum == null || pageSize == null) {
+            return baseMapper.selectList(wrapper);
+        }
+        // 传了分页参数时返回 IPage
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<ApiDesign> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNum, pageSize);
+        return baseMapper.selectPage(page, wrapper);
     }
 
     // ==================== 报文树管理 ====================

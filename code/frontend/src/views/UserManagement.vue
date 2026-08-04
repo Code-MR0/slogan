@@ -40,6 +40,17 @@
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        style="margin-top:16px;text-align:right"
+        background
+        layout="total, sizes, prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        :page-sizes="[10, 20, 50]"
+        @size-change="handleSizeChange"
+        @current-change="handlePageChange"
+      />
     </el-card>
 
     <!-- 新增/编辑用户弹窗 -->
@@ -130,7 +141,10 @@ export default {
         name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
         systemId: [{ required: true, message: '请输入所属系统', trigger: 'blur' }],
         roles: [{ type: 'array', required: true, message: '请选择至少一个角色', trigger: 'change' }]
-      }
+      },
+      pageNum: 1,
+      pageSize: 10,
+      total: 0
     };
   },
   created() {
@@ -139,11 +153,26 @@ export default {
   methods: {
     fetchUsers() {
       this.loading = true;
-      request.get('/users').then(res => {
-        this.users = res.data || [];
+      request.get('/users', { params: { pageNum: this.pageNum, pageSize: this.pageSize } }).then(res => {
+        if (res.data && res.data.records) {
+          this.users = res.data.records;
+          this.total = res.data.total;
+        } else {
+          this.users = res.data || [];
+          this.total = this.users.length;
+        }
       }).finally(() => {
         this.loading = false;
       });
+    },
+    handlePageChange(page) {
+      this.pageNum = page;
+      this.fetchUsers();
+    },
+    handleSizeChange(size) {
+      this.pageSize = size;
+      this.pageNum = 1;
+      this.fetchUsers();
     },
     openCreate() {
       this.dialogTitle = '新增用户';

@@ -92,8 +92,16 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     @Override
-    public List<SysUser> listUsers() {
-        return baseMapper.selectList(new LambdaQueryWrapper<SysUser>().orderByDesc(SysUser::getCreatedTime));
+    public Object listUsers(Integer pageNum, Integer pageSize) {
+        LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<SysUser>().orderByDesc(SysUser::getCreatedTime);
+        // 向后兼容: 不传分页参数时返回全量 List
+        if (pageNum == null || pageSize == null) {
+            return baseMapper.selectList(wrapper);
+        }
+        // 传了分页参数时返回 IPage
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<SysUser> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNum, pageSize);
+        return baseMapper.selectPage(page, wrapper);
     }
 
     @Override

@@ -17,7 +17,9 @@ public interface ApiDesignService extends IService<ApiDesign> {
     ApiDesign createDesign(ApiDesignRequest request);
     ApiDesign updateDesign(Long id, ApiDesignUpdateRequest request);
     ApiDesign getDesignWithFields(Long id);
-    List<ApiDesign> listDesigns(String keyword, String status);
+
+    /** 列表查询（含筛选）；pageNum/pageSize 为 null 时返回全量 List，否则返回 IPage */
+    Object listDesigns(String keyword, String status, Integer pageNum, Integer pageSize);
 
     // --- 报文树管理 ---
     List<ApiMessageField> addFields(Long designId, List<MessageFieldRequest> fields);

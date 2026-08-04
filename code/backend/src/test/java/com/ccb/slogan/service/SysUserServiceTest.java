@@ -157,7 +157,7 @@ class SysUserServiceTest {
         sysUserService.createUser(buildCreateRequest("testuser_a"));
         sysUserService.createUser(buildCreateRequest("testuser_b"));
 
-        List<SysUser> users = sysUserService.listUsers();
+        List<SysUser> users = (List<SysUser>) sysUserService.listUsers(null, null);
 
         assertThat(users).isNotEmpty();
         assertThat(users).extracting(SysUser::getUsername)

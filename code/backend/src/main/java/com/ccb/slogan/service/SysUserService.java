@@ -19,7 +19,8 @@ public interface SysUserService extends IService<SysUser> {
     void deleteUser(Long id);
 
     /** 获取用户列表 */
-    List<SysUser> listUsers();
+    /** 用户列表；pageNum/pageSize 为 null 时返回全量 List，否则返回 IPage */
+    Object listUsers(Integer pageNum, Integer pageSize);
 
     /** 根据ID获取用户 */
     SysUser getUserById(Long id);

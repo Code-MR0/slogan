@@ -22,8 +22,8 @@ public interface TblDesignService extends IService<TblDesign> {
     /** 带字段列表的查询 */
     TblDesign getDesignWithFields(Long id);
 
-    /** 列表查询（含筛选） */
-    List<TblDesign> listDesigns(String keyword, String status);
+    /** 列表查询（含筛选）；pageNum/pageSize 为 null 时返回全量 List，否则返回 IPage */
+    Object listDesigns(String keyword, String status, Integer pageNum, Integer pageSize);
 
     /** 批量添加字段 */
     List<TblField> addFields(Long designId, List<FieldRequest> fields);

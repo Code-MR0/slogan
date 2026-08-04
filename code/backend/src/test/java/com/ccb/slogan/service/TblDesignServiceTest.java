@@ -195,7 +195,7 @@ class TblDesignServiceTest {
         d2.setTableCnName("Special Design");
         tblDesignMapper.updateById(d2);
 
-        List<TblDesign> results = tblDesignService.listDesigns("Special", null);
+        List<TblDesign> results = (List<TblDesign>) tblDesignService.listDesigns("Special", null, null, null);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getTableCode()).isEqualTo("TBL101");
@@ -210,7 +210,7 @@ class TblDesignServiceTest {
         d2.setStatus("PUBLISHED");
         tblDesignMapper.updateById(d2);
 
-        List<TblDesign> results = tblDesignService.listDesigns(null, "PUBLISHED");
+        List<TblDesign> results = (List<TblDesign>) tblDesignService.listDesigns(null, "PUBLISHED", null, null);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getStatus()).isEqualTo("PUBLISHED");

@@ -58,6 +58,17 @@
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        style="margin-top:16px;text-align:right"
+        background
+        layout="total, sizes, prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        :page-sizes="[10, 20, 50]"
+        @size-change="handleSizeChange"
+        @current-change="handlePageChange"
+      />
     </el-card>
 
     <!-- DDL 预览弹窗 -->
@@ -92,7 +103,11 @@ export default {
       ddlVisible: false,
       ddlDbType: 'MYSQL',
       ddlContent: '',
-      ddlDesignId: null
+      ddlDesignId: null,
+      // 分页
+      pageNum: 1,
+      pageSize: 10,
+      total: 0
     };
   },
   created() {
@@ -101,12 +116,28 @@ export default {
   methods: {
     fetchList() {
       this.loading = true;
-      const params = {};
+      const params = { pageNum: this.pageNum, pageSize: this.pageSize };
       if (this.searchKeyword) params.keyword = this.searchKeyword;
       if (this.searchStatus) params.status = this.searchStatus;
       request.get('/tables', { params }).then(res => {
-        this.tables = res.data || [];
+        // 兼容两种格式: 分页返回 { records, total }, 全量返回数组
+        if (res.data && res.data.records) {
+          this.tables = res.data.records;
+          this.total = res.data.total;
+        } else {
+          this.tables = res.data || [];
+          this.total = this.tables.length;
+        }
       }).finally(() => { this.loading = false; });
+    },
+    handlePageChange(page) {
+      this.pageNum = page;
+      this.fetchList();
+    },
+    handleSizeChange(size) {
+      this.pageSize = size;
+      this.pageNum = 1;
+      this.fetchList();
     },
     statusLabel(s) { return statusMap[s] || s; },
     statusType(s) { return statusTypeMap[s] || 'info'; },

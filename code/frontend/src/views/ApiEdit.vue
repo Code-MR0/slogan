@@ -80,6 +80,17 @@
           ref="respDesigner"
         />
       </el-tab-pane>
+      <el-tab-pane label="操作历史" name="HISTORY">
+        <el-table :data="operationLogs" size="small" v-loading="logsLoading">
+          <el-table-column prop="operationType" label="操作类型" width="110"></el-table-column>
+          <el-table-column prop="operatorId" label="操作人ID" width="100"></el-table-column>
+          <el-table-column prop="operationDesc" label="说明"></el-table-column>
+          <el-table-column prop="operatedTime" label="时间" width="170"></el-table-column>
+        </el-table>
+        <p v-if="!logsLoading && operationLogs.length === 0" style="color:#909399;text-align:center;padding:20px">
+          暂无操作记录
+        </p>
+      </el-tab-pane>
     </el-tabs>
 
     <!-- 底部提交审核 -->
@@ -113,7 +124,15 @@ export default {
         componentCode: '', serviceCategory: '组件服务', protocol: 'HTTP',
         priority: 1, flowControl: 100, reversible: 'N', available: 'Y',
         description: '', status: 'DRAFT'
-      }
+      },
+      // 操作历史 (Task 11)
+      operationLogs: [],
+      logsLoading: false
+    }
+  },
+  watch: {
+    activeTab(val) {
+      if (val === 'HISTORY' && this.designId) this.loadOperationLogs()
     }
   },
   computed: {
@@ -128,6 +147,17 @@ export default {
     }
   },
   methods: {
+    // ---- 操作历史 (Task 11) ----
+    loadOperationLogs() {
+      this.logsLoading = true
+      request.get('/operations', {
+        params: { targetType: 'API', targetId: this.designId }
+      }).then(res => {
+        this.operationLogs = (res.data && res.data.records) ? res.data.records : (res.data || [])
+      }).catch(() => {
+        this.operationLogs = []
+      }).finally(() => { this.logsLoading = false })
+    },
     async loadDesign() {
       try {
         const res = await request.get(`/apis/${this.designId}`)

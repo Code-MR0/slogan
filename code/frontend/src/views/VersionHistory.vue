@@ -133,9 +133,8 @@ export default {
       await this.$confirm(`确认回滚到版本 ${version.version}？将生成新版本号。`, '回滚确认', { type: 'warning' })
     } catch (e) { return }
     try {
-      await request.post(`${this.apiPrefix}/${this.entityId}/rollback`, {
-        versionId: version.id
-      })
+      // 后端端点: POST /api/apis/{id}/versions/{versionId}/rollback (Task 5 新增)
+      await request.post(`${this.apiPrefix}/${this.entityId}/versions/${version.id}/rollback`)
       this.$message.success('回滚成功')
       await this.loadVersions()
     } catch (e) {

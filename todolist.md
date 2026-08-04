@@ -10,9 +10,9 @@
 - [x] 层4: 方案设计 → `openspec/changes/phase3-bugfix-feature-completion/tech-design.md`
 - [x] 层5: 计划拆分 → `openspec/changes/phase3-bugfix-feature-completion/plan.md`
 - [x] 层6: 编码测试 → 9 个 Task 全部 TDD 完成，97 测试通过
-- [ ] 层7: 浏览器验证 ← 当前
-- [ ] 层8: 审查安全
-- [ ] 层9: 发布归档
+- [x] 层7: 浏览器验证 → headless Chrome + API 层验证（10 项全部通过）
+- [x] 层8: 审查安全 → arch-gate 通过 + 代码/安全双审查 9 项修复
+- [ ] 层9: 发布归档 ← 当前
 
 ---
 

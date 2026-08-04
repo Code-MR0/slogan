@@ -147,7 +147,7 @@ systematic-debugging  /browse + /qa          architecture-gate    caveman（精�
 
 **例外**（允许无提案直接修改）：
 - `todolist.md`（进度追踪文件本身）
-- `memory/` 目录下的记忆文件
+- `.claude/memory/` 目录下的记忆文件
 - `.claude/` 下的 rules/skills/hooks 配置文件
 - 明显的紧急修复（用户明确说"紧急 bug 修复，跳过流程"）
 
@@ -277,10 +277,10 @@ systematic-debugging  /browse + /qa          architecture-gate    caveman（精�
 
 | 触发条件 | 写入位置 |
 |----------|----------|
-| 遇到报错并解决 | `memory/troubleshooting.md` |
-| 发现项目特有模式 | `memory/dev-notes.md` |
+| 遇到报错并解决 | `.claude/memory/troubleshooting.md` |
+| 发现项目特有模式 | `.claude/memory/dev-notes.md` |
 | 用户确认"功能正确了" | `.claude/skills/{project}-{topic}/SKILL.md` |
-| 技术决策变更 | `memory/MEMORY.md` |
+| 技术决策变更 | `.claude/memory/MEMORY.md` |
 
 > 记忆系统的详细读写规则见 `.claude/rules/memory.md`
 

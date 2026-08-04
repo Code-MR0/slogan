@@ -18,8 +18,8 @@
 
 # 记忆索引
 
-> 最后更新：2026-07-31
-> 总记忆数：N 条（其中活跃 M 条，已归档 K 条）
+> 最后更新：2026-08-04
+> 总记忆数：3 条（其中活跃 3 条，已归档 0 条）
 
 ---
 
@@ -39,15 +39,8 @@ _暂无记录_
 
 ## 💬 反馈 & 经验
 
-<!-- 格式示例（使用时取消注释并替换）：
-### 用户反馈
-- [feedback-2025-06-01.md](feedback-2025-06-01.md) — 用户对列表页性能不满意，希望优化加载速度
-
 ### 经验教训
-- [lessons-auth.md](lessons-auth.md) — 认证模块踩坑记录：refresh token 轮换策略选型
--->
-
-_暂无记录_
+- [skill-priority-local-over-global.md](skill-priority-local-over-global.md) — 本地 .claude/skills 优先于全局插件缓存；writing-plans 保存路径应为 openspec/changes/<name>/plan.md
 
 ---
 

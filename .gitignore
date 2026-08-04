@@ -3,3 +3,4 @@ target/
 *.log
 slogan-web/dist/
 .claude/skills/gstack/
+.gstack/

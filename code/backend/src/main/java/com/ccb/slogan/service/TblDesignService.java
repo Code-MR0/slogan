@@ -7,6 +7,8 @@ import com.ccb.slogan.dto.TableDesignUpdateRequest;
 import com.ccb.slogan.entity.TblDesign;
 import com.ccb.slogan.entity.TblField;
 
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 public interface TblDesignService extends IService<TblDesign> {
@@ -43,4 +45,7 @@ public interface TblDesignService extends IService<TblDesign> {
 
     /** 提交审核（DRAFT/REJECTED → PENDING） */
     TblDesign submitForReview(Long designId);
+
+    /** Excel 导出表设计（双 Sheet：库结构 + 表结构） */
+    void exportToExcel(Long id, HttpServletResponse response) throws IOException;
 }

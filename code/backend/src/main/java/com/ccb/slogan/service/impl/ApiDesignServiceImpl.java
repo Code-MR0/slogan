@@ -644,9 +644,94 @@ public class ApiDesignServiceImpl extends ServiceImpl<ApiDesignMapper, ApiDesign
         return "-- 接口设计无 DDL。DDL 生成仅适用于数据库表设计。";
     }
 
+    // ==================== Excel 导出 ====================
+
     @Override
-    public String generateExcelExport(Long designId) {
-        // 导出逻辑在 Controller 层用 POI 实现
-        return "";
+    public void exportToExcel(Long id, javax.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        ApiDesign design = baseMapper.selectById(id);
+        if (design == null) {
+            response.sendError(404, "接口设计不存在");
+            return;
+        }
+        List<ApiMessageField> reqFields = getFields(id, "REQUEST");
+        List<ApiMessageField> respFields = getFields(id, "RESPONSE");
+
+        String fileName = java.net.URLEncoder.encode(design.getServiceEnName() + "_导出.xlsx", "UTF-8");
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + fileName);
+
+        org.apache.poi.ss.usermodel.Workbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+        try {
+            org.apache.poi.ss.usermodel.Sheet sheet = workbook.createSheet("联机服务接口");
+
+            // 标题行
+            org.apache.poi.ss.usermodel.Row titleRow = sheet.createRow(0);
+            titleRow.createCell(0).setCellValue("服务基本信息");
+            titleRow.createCell(1).setCellValue("服务码: " + (design.getServiceCode() != null ? design.getServiceCode() : ""));
+            titleRow.createCell(2).setCellValue("服务名称: " + (design.getServiceCnName() != null ? design.getServiceCnName() : ""));
+
+            // 基本信息行
+            String[] basicLabels = {"服务版本", "所属组件", "服务类别", "通讯协议", "服务优先级",
+                    "服务流量控制", "是否可冲正", "服务可用状态", "服务信息描述"};
+            String[] basicValues = {design.getServiceVersion(), design.getComponentCode(),
+                    design.getServiceCategory(), design.getProtocol(),
+                    design.getPriority() != null ? String.valueOf(design.getPriority()) : "",
+                    design.getFlowControl() != null ? String.valueOf(design.getFlowControl()) : "",
+                    design.getReversible(), design.getAvailable(), design.getDescription()};
+
+            for (int i = 0; i < basicLabels.length; i++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.createRow(1 + i);
+                row.createCell(0).setCellValue(basicLabels[i]);
+                row.createCell(1).setCellValue(basicValues[i] != null ? basicValues[i] : "");
+            }
+
+            // 请求报文表头
+            int reqStart = 1 + basicLabels.length + 1;
+            org.apache.poi.ss.usermodel.Row reqHeader = sheet.createRow(reqStart);
+            reqHeader.createCell(0).setCellValue("请求报文");
+            org.apache.poi.ss.usermodel.Row reqCols = sheet.createRow(reqStart + 1);
+            String[] fieldHeaders = {"栏位项目名称", "中文名称", "数据项编号", "字段类型", "报文数据类型", "长度", "是否必须"};
+            for (int i = 0; i < fieldHeaders.length; i++) {
+                reqCols.createCell(i).setCellValue(fieldHeaders[i]);
+            }
+
+            // 请求报文字段
+            int rowIdx = reqStart + 2;
+            for (ApiMessageField f : reqFields) {
+                org.apache.poi.ss.usermodel.Row r = sheet.createRow(rowIdx++);
+                r.createCell(0).setCellValue(f.getFieldEnName() != null ? f.getFieldEnName() : "");
+                r.createCell(1).setCellValue(f.getFieldCnName() != null ? f.getFieldCnName() : "");
+                r.createCell(2).setCellValue(f.getItemCode() != null ? f.getItemCode() : "");
+                r.createCell(3).setCellValue(f.getFieldType() != null ? f.getFieldType() : "");
+                r.createCell(4).setCellValue(f.getXmlDataType() != null ? f.getXmlDataType() : "");
+                r.createCell(5).setCellValue(f.getXmlDataLength() != null ? String.valueOf(f.getXmlDataLength()) : "");
+                r.createCell(6).setCellValue("Y".equals(f.getIsRequired()) ? "是" : "否");
+            }
+
+            // 响应报文
+            int respStart = rowIdx + 1;
+            org.apache.poi.ss.usermodel.Row respHeader = sheet.createRow(respStart);
+            respHeader.createCell(0).setCellValue("响应报文");
+            org.apache.poi.ss.usermodel.Row respCols = sheet.createRow(respStart + 1);
+            for (int i = 0; i < fieldHeaders.length; i++) {
+                respCols.createCell(i).setCellValue(fieldHeaders[i]);
+            }
+
+            rowIdx = respStart + 2;
+            for (ApiMessageField f : respFields) {
+                org.apache.poi.ss.usermodel.Row r = sheet.createRow(rowIdx++);
+                r.createCell(0).setCellValue(f.getFieldEnName() != null ? f.getFieldEnName() : "");
+                r.createCell(1).setCellValue(f.getFieldCnName() != null ? f.getFieldCnName() : "");
+                r.createCell(2).setCellValue(f.getItemCode() != null ? f.getItemCode() : "");
+                r.createCell(3).setCellValue(f.getFieldType() != null ? f.getFieldType() : "");
+                r.createCell(4).setCellValue(f.getXmlDataType() != null ? f.getXmlDataType() : "");
+                r.createCell(5).setCellValue(f.getXmlDataLength() != null ? String.valueOf(f.getXmlDataLength()) : "");
+                r.createCell(6).setCellValue("Y".equals(f.getIsRequired()) ? "是" : "否");
+            }
+
+            workbook.write(response.getOutputStream());
+        } finally {
+            workbook.close();
+        }
     }
 }

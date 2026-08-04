@@ -36,7 +36,9 @@ public interface ApiDesignService extends IService<ApiDesign> {
 
     // --- DDL生成 ---
     String generateDDL(Long designId, String dbType);
-    String generateExcelExport(Long designId);
+
+    /** Excel 导出接口设计（1 个 Sheet：联机服务接口） */
+    void exportToExcel(Long id, javax.servlet.http.HttpServletResponse response) throws java.io.IOException;
 
     // --- 版本管理 ---
     List<ApiDesignVersion> getVersions(Long designId);

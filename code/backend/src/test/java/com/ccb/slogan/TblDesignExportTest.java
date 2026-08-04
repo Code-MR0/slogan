@@ -23,9 +23,6 @@ class TblDesignExportTest {
     @Autowired
     private TblDesignService tblDesignService;
 
-    @Autowired
-    private com.ccb.slogan.controller.TblDesignController controller;
-
     @BeforeEach
     void setUp() {
         // 必须设置租户上下文，否则 createDesign 写入 system_id=NULL，
@@ -52,9 +49,9 @@ class TblDesignExportTest {
         req.setSchemaName("test_schema");
         TblDesign design = tblDesignService.createDesign(req);
 
-        // Act — 调用 export
+        // Act — 调用 Service 层导出（导出逻辑应从 Controller 下沉到 Service）
         MockHttpServletResponse response = new MockHttpServletResponse();
-        assertThatCode(() -> controller.export(design.getId(), response))
+        assertThatCode(() -> tblDesignService.exportToExcel(design.getId(), response))
                 .doesNotThrowAnyException();
 
         // Assert — 响应内容必须是合法的 xlsx（双写拼接的损坏文件无法解析 → 暴露 bug）

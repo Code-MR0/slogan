@@ -9,9 +9,8 @@
 - [x] 层3: 需求规格 → `openspec/changes/phase3-bugfix-feature-completion/`
 - [x] 层4: 方案设计 → `openspec/changes/phase3-bugfix-feature-completion/tech-design.md`
 - [x] 层5: 计划拆分 → `openspec/changes/phase3-bugfix-feature-completion/plan.md`
-- [ ] 层6: 编码测试 ← 当前
-- [ ] 层6: 编码测试
-- [ ] 层7: 浏览器验证
+- [x] 层6: 编码测试 → 9 个 Task 全部 TDD 完成，97 测试通过
+- [ ] 层7: 浏览器验证 ← 当前
 - [ ] 层8: 审查安全
 - [ ] 层9: 发布归档
 

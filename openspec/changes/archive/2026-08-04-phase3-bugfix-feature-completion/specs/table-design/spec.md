@@ -1,6 +1,6 @@
 # 数据库表设计 — 变更规格
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: 修复 Excel 导出流重复写入异常
 TblDesignController.export() SHALL 使用 Apache POI 统一构建双 Sheet Excel 导出，不再同时使用 EasyExcel 写入导致流重复写入异常。
@@ -23,8 +23,6 @@ TblDesignController.export() SHALL 使用 Apache POI 统一构建双 Sheet Excel
 #### Scenario: 前端翻页
 - **WHEN** 用户在表列表页点击分页组件的第 3 页
 - **THEN** 前端发送 `pageNum=3&pageSize=10` 请求，表格更新为第 3 页数据
-
-## ADDED Requirements
 
 ### Requirement: 索引管理 UI
 表设计编辑页 SHALL 在字段列表下方提供索引配置区域。用户 SHALL 能够添加/编辑/删除索引，索引数据 SHALL 持久化到 tbl_index 表。
